@@ -130,6 +130,9 @@ table { width: 100%; min-width: 40rem; border-collapse: collapse; }
 
 .standards-table { min-width: 36rem; }
 
+.standards-table th,
+.standards-table td { text-align: center; }
+
 th,
 td {
   padding: 0.35rem;
@@ -229,6 +232,16 @@ input.flag-bad { background: var(--bad); }
 
 #od-editor p { margin: 0 0 0.75rem; font-weight: 600; }
 #od-editor div { margin-bottom: 0.75rem; }
+
+#standard-marker { margin-bottom: 0.75rem; }
+#standard-marker p { margin: 0 0 0.5rem; }
+#mark-standards,
+#standard-mark-done { width: 100%; }
+#standard-replicate-choice .choices {
+  display: flex;
+  gap: 0.5rem;
+}
+#standard-replicate-choice .choices button { flex: 1; }
 
 #clear-plate { width: 100%; }
 

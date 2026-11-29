@@ -34,6 +34,20 @@
               <label><input type="radio" name="plate-type" value="empty"> <span class="swatch" data-role="empty"></span> Empty</label>
             </div>
           </fieldset>
+          <div id="standard-marker">
+            <button type="button" id="mark-standards">Mark your standards on the plate</button>
+            <div id="standard-replicate-choice" hidden>
+              <p>Are your standards in duplicates or triplicates?</p>
+              <div class="choices">
+                <button type="button" data-replicates="2">Duplicates</button>
+                <button type="button" data-replicates="3">Triplicates</button>
+              </div>
+            </div>
+            <div id="standard-marking" hidden>
+              <p>Click the standard wells in order.</p>
+              <button type="button" id="standard-mark-done" class="button-quiet">Done</button>
+            </div>
+          </div>
           <div id="od-editor" hidden>
             <p id="well-label">Click a well</p>
             <div>
@@ -56,34 +70,21 @@
 
     <fieldset>
       <legend>Standards</legend>
-      <p class="hint">Each standard needs a number, its concentration, and two optical densities. The average is the mean of those two readings.</p>
+      <p class="hint">Each row is a standard marked on the plate. Concentration and optical densities come from those wells. The average is the mean of the readings.</p>
       <div class="table-scroll">
         <table class="standards-table">
-          <thead> <!-- table header row -->
+          <thead id="standards-head"> <!-- table header row -->
             <tr>
               <th scope="col">Standard</th>
               <th scope="col">Concentration</th>
               <th scope="col">OD 1</th>
               <th scope="col">OD 2</th>
               <th scope="col">Average</th>
-              <th scope="col"><span class="visually-hidden">Remove</span></th>
             </tr>
           </thead>
-          <tbody id="standards-body">
-            {% for i in range(1, 5) %}
-              <tr data-kind="standard">
-                <td><input data-field="number" inputmode="numeric" value="{{ i }}" spellcheck="false" aria-label="Standard {{ i }} number"></td>
-                <td><input data-field="concentration" inputmode="decimal" spellcheck="false" aria-label="Standard {{ i }} concentration"></td>
-                <td><input data-field="od-1" inputmode="decimal" spellcheck="false" aria-label="Standard {{ i }} optical density 1"></td>
-                <td><input data-field="od-2" inputmode="decimal" spellcheck="false" aria-label="Standard {{ i }} optical density 2"></td>
-                <td data-field="average">—</td>
-                <td><button type="button" data-action="remove-row">Remove</button></td>
-              </tr>
-            {% endfor %}
-          </tbody>
+          <tbody id="standards-body"></tbody>
         </table>
       </div>
-      <button type="button" data-action="add-standard">Add standard</button>
     </fieldset>
 
     <section aria-labelledby="results-heading">
@@ -130,16 +131,6 @@
     </fieldset>
   </form>
 
-  <template id="standard-row-template">
-    <tr data-kind="standard">
-      <td><input data-field="number" inputmode="numeric" spellcheck="false" aria-label="Standard number"></td>
-      <td><input data-field="concentration" inputmode="decimal" spellcheck="false" aria-label="Standard concentration"></td>
-      <td><input data-field="od-1" inputmode="decimal" spellcheck="false" aria-label="Standard optical density 1"></td>
-      <td><input data-field="od-2" inputmode="decimal" spellcheck="false" aria-label="Standard optical density 2"></td>
-      <td data-field="average">—</td>
-      <td><button type="button" data-action="remove-row">Remove</button></td>
-    </tr>
-  </template>
 {% endblock %}
 {% block scripts %}
   <script src="{{ url_for('static', filename='js/curve.js') }}"></script>

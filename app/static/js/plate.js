@@ -38,6 +38,12 @@
   var strokeLast = "";
   var strokeMoved = false;
   var originMatched = false;
+  var marking = false;
+  var hidingReadings = false;
+  var replicateSize = 0;
+  var marks = {};
+  var assignments = {};
+  var standardReplicateSize = 0;
 
   function mode() {
     var checked = controls.querySelector('input[name="plate-mode"]:checked');
@@ -54,7 +60,7 @@
     var well = wells[id];
     var button = plate.querySelector('[data-well="' + id + '"]');
     var active = mode() === "od" && id === selected;
-    button.textContent = well.od;
+    button.textContent = marks[id] || (hidingReadings ? "" : well.od);
     button.dataset.role = well.role;
     button.classList.toggle("is-selected", active);
     button.setAttribute("aria-pressed", active ? "true" : "false");
@@ -62,7 +68,7 @@
     if (ROLE_LABELS[well.role]) {
       parts.push(ROLE_LABELS[well.role]);
     }
-    if (well.od) {
+    if (well.od && !hidingReadings) {
       parts.push("optical density " + well.od);
     }
     if (well.role === "standard" && well.concentration) {
@@ -70,6 +76,9 @@
     }
     if (well.role === "sample" && well.name) {
       parts.push(well.name);
+    }
+    if (marks[id]) {
+      parts.push("marked " + marks[id]);
     }
     button.setAttribute("aria-label", parts.join(", "));
   }
@@ -199,8 +208,106 @@
     wellConcentration.value = "";
     wellName.value = "";
     showRoleFields();
-    paintAll();
+    clearAssignments();
+    stopMarking();
     changed();
+  }
+
+  function nextMark() {
+    var count = Object.keys(marks).length;
+    var group = Math.floor(count / replicateSize) + 1;
+    var replicate = (count % replicateSize) + 1;
+    return group + "." + replicate;
+  }
+
+  function assignMark(id) {
+    if (marks[id]) {
+      return;
+    }
+    marks[id] = nextMark();
+    assignments[id] = marks[id];
+    wells[id].role = "standard";
+    paint(id);
+    changed();
+  }
+
+  function clearAssignments() {
+    Object.keys(assignments).forEach(function (id) {
+      if (wells[id] && wells[id].role === "standard") {
+        wells[id].role = "empty";
+      }
+    });
+    assignments = {};
+    standardReplicateSize = 0;
+  }
+
+  function stopMarking() {
+    marking = false;
+    hidingReadings = false;
+    marks = {};
+    document.getElementById("mark-standards").hidden = false;
+    document.getElementById("standard-replicate-choice").hidden = true;
+    document.getElementById("standard-marking").hidden = true;
+    paintAll();
+  }
+
+  function finishMarking() {
+    stopMarking();
+    changed();
+  }
+
+  function sharedConcentration(values) {
+    var i;
+    if (!values.length) {
+      return "";
+    }
+    for (i = 1; i < values.length; i += 1) {
+      if (values[i] !== values[0]) {
+        return values.join(", ");
+      }
+    }
+    return values[0];
+  }
+
+  function standardGroups() {
+    var groups = {};
+    Object.keys(assignments).forEach(function (id) {
+      var parts = assignments[id].split(".");
+      var number = Number(parts[0]);
+      var replicate = Number(parts[1]);
+      if (!groups[number]) {
+        groups[number] = [];
+      }
+      groups[number].push({ replicate: replicate, well: wells[id] });
+    });
+    return Object.keys(groups).map(function (key) {
+      var items = groups[key];
+      var ods = [];
+      var concentrations = [];
+      var index;
+      items.sort(function (a, b) {
+        return a.replicate - b.replicate;
+      });
+      for (index = 0; index < standardReplicateSize; index += 1) {
+        ods.push("");
+      }
+      items.forEach(function (item) {
+        if (item.replicate >= 1 && item.replicate <= ods.length) {
+          ods[item.replicate - 1] = item.well.od;
+        }
+        var concentration = item.well.concentration.trim();
+        if (concentration) {
+          concentrations.push(concentration);
+        }
+      });
+      return {
+        number: Number(key),
+        concentration: sharedConcentration(concentrations),
+        ods: ods,
+      };
+    }).sort(function (a, b) {
+      return a.number - b.number;
+    });
   }
 
   function endStroke() {
@@ -248,7 +355,7 @@
   });
 
   plate.addEventListener("pointerdown", function (event) {
-    if (mode() !== "type") {
+    if (marking || mode() !== "type") {
       return;
     }
     if (event.pointerType === "mouse" && event.button !== 0) {
@@ -291,11 +398,15 @@
   plate.addEventListener("pointercancel", endStroke);
 
   plate.addEventListener("click", function (event) {
-    if (mode() === "type") {
-      return;
-    }
     var button = event.target.closest("[data-well]");
     if (!button || !plate.contains(button)) {
+      return;
+    }
+    if (marking) {
+      assignMark(button.dataset.well);
+      return;
+    }
+    if (mode() === "type") {
       return;
     }
     onWell(button.dataset.well);
@@ -308,8 +419,34 @@
   });
   odEditor.addEventListener("input", writeOd);
   document.getElementById("clear-plate").addEventListener("click", clearPlate);
+  document.getElementById("mark-standards").addEventListener("click", function () {
+    hidingReadings = true;
+    document.getElementById("mark-standards").hidden = true;
+    document.getElementById("standard-replicate-choice").hidden = false;
+    paintAll();
+  });
+  document.getElementById("standard-replicate-choice").addEventListener("click", function (event) {
+    var choice = event.target.closest("[data-replicates]");
+    if (!choice) {
+      return;
+    }
+    clearAssignments();
+    replicateSize = Number(choice.getAttribute("data-replicates"));
+    standardReplicateSize = replicateSize;
+    marks = {};
+    marking = true;
+    document.getElementById("standard-replicate-choice").hidden = true;
+    document.getElementById("standard-marking").hidden = false;
+    paintAll();
+    changed();
+  });
+  document.getElementById("standard-mark-done").addEventListener("click", finishMarking);
 
   window.ElisaPlate = {
     wells: wells,
+    standardGroups: standardGroups,
+    standardReplicateSize: function () {
+      return standardReplicateSize;
+    },
   };
 })();

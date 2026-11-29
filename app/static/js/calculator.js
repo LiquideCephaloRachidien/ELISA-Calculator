@@ -1,48 +1,23 @@
 //calculator.js operates on Standards
 
 
-// Standards under the plate: number, concentration, and two optical densities.
-// The average cell is the mean of those two readings.
-// Add a row by cloning the template. Never use innerHTML.
+// Standards under the plate list the groups marked on the plate.
+// Each row shows that standard's concentration, optical densities, and average.
+// Cells are built with createElement. Never use innerHTML.
 (function () {
   "use strict"; //turns on strict mode for the function. It throws errors for certain actions, like creating global variables via a typo
 
   var form = document.getElementById("assay-form");
   var body = document.getElementById("standards-body");
-  var template = document.getElementById("standard-row-template");
-  if (!form || !body || !template) {
-    return; //if the form element, the tbody element, or the template element is not found, the function returns and does nothing
+  var head = document.getElementById("standards-head");
+  if (!form || !body || !head) {
+    return; //if the form, the table head, or the table body is missing, do nothing
   }
 
   //listener that prevents the form from submitting and refreshing the page (pressing enter in the input fields will not submit the form).
   form.addEventListener("submit", function (event) { 
     event.preventDefault();
   });
-
-  //returns the standard rows
-  function rows() {
-    return body.querySelectorAll('tr[data-kind="standard"]');
-  }
-
-  //finds one input or cell inside a single standard row.
-  //you pass the row and name of the field you want to find
-  //used by updateAverage to read OD1 and OD2 to write the average
-  //and by addRow to set the new standard's number
-  function field(row, name) {
-    return row.querySelector('[data-field="' + name + '"]');
-  }
-
-  //this function automatically assigns a number to an added row
-  function nextNumber() {
-    var max = 0;
-    Array.prototype.forEach.call(rows(), function (row) {
-      var value = Number(String(field(row, "number").value).replace(",", "."));
-      if (isFinite(value) && value > max) {
-        max = value;
-      }
-    });
-    return String(max + 1);
-  }
 
   //converts a string to a number, trims spaces and treats comma as decimal points (ex. 0,30 becomes 0.3)
   //also checks if the box is empty or not a number, and returns null if so
@@ -132,77 +107,101 @@
     status.textContent = "Line fitted to " + data.length + " standards.";
   }
 
-  function updateAverage(row) {
-    var first = parseDecimal(field(row, "od-1").value);
-    var second = parseDecimal(field(row, "od-2").value);
-    var cell = field(row, "average");
-    if (first === null || second === null) {
-      cell.textContent = "—";
-      return;
-    }
-    cell.textContent = formatAverage((first + second) / 2);
+  function textCell(tag, text) {
+    var cell = document.createElement(tag);
+    cell.textContent = text;
+    return cell;
   }
 
-  function labelRows() {
-    Array.prototype.forEach.call(rows(), function (row, index) {
-      var n = index + 1;
-      field(row, "number").setAttribute("aria-label", "Standard " + n + " number");
-      field(row, "concentration").setAttribute("aria-label", "Standard " + n + " concentration");
-      field(row, "od-1").setAttribute("aria-label", "Standard " + n + " optical density 1");
-      field(row, "od-2").setAttribute("aria-label", "Standard " + n + " optical density 2");
-      updateAverage(row);
+  function clearChildren(node) {
+    while (node.firstChild) {
+      node.removeChild(node.firstChild);
+    }
+  }
+
+  function replicateCount() {
+    var plateApi = window.ElisaPlate;
+    var size = plateApi && plateApi.standardReplicateSize && plateApi.standardReplicateSize();
+    return size || 2;
+  }
+
+  function concentrationText(group) {
+    var raw = [];
+    var seen = {};
+    String(group.concentration).split(", ").forEach(function (part) {
+      var value = parseDecimal(part);
+      if (value === null || seen[value]) {
+        return;
+      }
+      seen[value] = true;
+      raw.push(part);
+    });
+    if (!raw.length) {
+      return "—";
+    }
+    if (raw.length === 1) {
+      return raw[0];
+    }
+    return raw.join(", ");
+  }
+
+  function averageText(ods) {
+    var sum = 0;
+    var count = 0;
+    ods.forEach(function (text) {
+      var value = parseDecimal(text);
+      if (value === null) {
+        return;
+      }
+      sum += value;
+      count += 1;
+    });
+    if (!count) {
+      return "—";
+    }
+    return formatAverage(sum / count);
+  }
+
+  function renderStandards() {
+    var size = replicateCount();
+    var groups = window.ElisaPlate && window.ElisaPlate.standardGroups
+      ? window.ElisaPlate.standardGroups()
+      : [];
+    var header = document.createElement("tr");
+    var index;
+    clearChildren(head);
+    clearChildren(body);
+    header.appendChild(textCell("th", "Standard"));
+    header.appendChild(textCell("th", "Concentration"));
+    for (index = 1; index <= size; index += 1) {
+      header.appendChild(textCell("th", "OD " + index));
+    }
+    header.appendChild(textCell("th", "Average"));
+    Array.prototype.forEach.call(header.children, function (cell) {
+      cell.scope = "col";
+    });
+    head.appendChild(header);
+    if (!groups.length) {
+      var empty = document.createElement("tr");
+      var message = textCell("td", "No standards marked on the plate.");
+      message.colSpan = size + 3;
+      empty.appendChild(message);
+      body.appendChild(empty);
+      return;
+    }
+    groups.forEach(function (group) {
+      var row = document.createElement("tr");
+      var number = textCell("th", String(group.number));
+      number.scope = "row";
+      row.appendChild(number);
+      row.appendChild(textCell("td", concentrationText(group)));
+      group.ods.forEach(function (od) {
+        row.appendChild(textCell("td", String(od).trim() || "—"));
+      });
+      row.appendChild(textCell("td", averageText(group.ods)));
+      body.appendChild(row);
     });
   }
-
-  function addRow() {
-    var row = template.content.firstElementChild.cloneNode(true);
-    field(row, "number").value = nextNumber();
-    body.appendChild(row);
-    labelRows();
-    field(row, "concentration").focus();
-    plotCurve();
-  }
-
-  function removeRow(row) {
-    if (rows().length === 1) {
-      Array.prototype.forEach.call(row.querySelectorAll("input"), function (input) {
-        input.value = "";
-      });
-      updateAverage(row);
-      plotCurve();
-      return;
-    }
-    row.remove();
-    labelRows();
-    plotCurve();
-  }
-
-  body.addEventListener("input", function (event) {
-    var row = event.target.closest("tr");
-    if (!row || !body.contains(row)) {
-      return;
-    }
-    updateAverage(row);
-    plotCurve();
-  });
-
-  //removes a standard row
-  body.addEventListener("click", function (event) {
-    var button = event.target.closest('[data-action="remove-row"]');
-    if (!button || !body.contains(button)) {
-      return;
-    }
-    removeRow(button.closest("tr"));
-  });
-
-  //adds a standard row
-  form.addEventListener("click", function (event) {
-    var button = event.target.closest('[data-action="add-standard"]');
-    if (!button || !form.contains(button)) {
-      return;
-    }
-    addRow();
-  });
 
 
   var unit = document.getElementById("unit");
@@ -211,9 +210,12 @@
   }
   var plate = document.getElementById("plate");
   if (plate) {
-    plate.addEventListener("elisa-plate-change", plotCurve);
+    plate.addEventListener("elisa-plate-change", function () {
+      renderStandards();
+      plotCurve();
+    });
   }
   window.addEventListener("resize", plotCurve);
-  labelRows();
+  renderStandards();
   plotCurve();
 })();
