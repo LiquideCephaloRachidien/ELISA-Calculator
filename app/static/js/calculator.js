@@ -48,37 +48,55 @@
   }
 
 
-  //reads standard wells on the plate. Wells that share a concentration are one standard,
-  //and the plotted optical density is the average of those wells.
-  function standardPoints() {
-    var plateWells = window.ElisaPlate && window.ElisaPlate.wells;
-    if (!plateWells) {
-      return [];
-    }
-    var groups = {};
-    Object.keys(plateWells).forEach(function (id) {
-      var well = plateWells[id];
-      if (well.role !== "standard") {
+  //one numeric concentration for a marked standard, or null when the replicates disagree or are blank
+  function singleConcentration(text) {
+    var values = [];
+    var seen = {};
+    String(text).split(", ").forEach(function (part) {
+      var value = parseDecimal(part);
+      if (value === null || seen[value]) {
         return;
       }
-      var concentration = parseDecimal(well.concentration);
-      var od = parseDecimal(well.od);
-      if (concentration === null || od === null) {
-        return;
-      }
-      var key = String(concentration);
-      if (!Object.prototype.hasOwnProperty.call(groups, key)) {
-        groups[key] = { x: concentration, sum: 0, count: 0 };
-      }
-      groups[key].sum += od;
-      groups[key].count += 1;
+      seen[value] = true;
+      values.push(value);
     });
-    return Object.keys(groups).map(function (key) {
-      var group = groups[key];
-      return { x: group.x, y: group.sum / group.count };
-    }).sort(function (a, b) {
+    if (values.length !== 1) {
+      return null;
+    }
+    return values[0];
+  }
+
+  //reads the standards marked on the plate. Each group is one point:
+  //its concentration on x, and the average of its optical densities on y.
+  function standardPoints() {
+    var groups = window.ElisaPlate && window.ElisaPlate.standardGroups
+      ? window.ElisaPlate.standardGroups()
+      : [];
+    var points = [];
+    groups.forEach(function (group) {
+      var concentration = singleConcentration(group.concentration);
+      if (concentration === null) {
+        return;
+      }
+      var sum = 0;
+      var count = 0;
+      group.ods.forEach(function (text) {
+        var od = parseDecimal(text);
+        if (od === null) {
+          return;
+        }
+        sum += od;
+        count += 1;
+      });
+      if (!count) {
+        return;
+      }
+      points.push({ x: concentration, y: sum / count });
+    });
+    points.sort(function (a, b) {
       return a.x - b.x;
     });
+    return points;
   }
 
 
@@ -96,7 +114,7 @@
     if (!line) {
       summary.hidden = true;
       status.textContent = data.length < 2
-        ? "Mark at least two standard wells, each with a concentration and an optical density, to plot the curve."
+        ? "Mark at least two standards on the plate, each with one concentration and an optical density, to plot the curve."
         : "These standards share one concentration, so a line cannot be fit.";
       return;
     }

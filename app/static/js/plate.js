@@ -221,22 +221,16 @@
   }
 
   function assignMark(id) {
-    if (marks[id]) {
+    if (marks[id] || wells[id].role !== "standard") {
       return;
     }
     marks[id] = nextMark();
     assignments[id] = marks[id];
-    wells[id].role = "standard";
     paint(id);
     changed();
   }
 
   function clearAssignments() {
-    Object.keys(assignments).forEach(function (id) {
-      if (wells[id] && wells[id].role === "standard") {
-        wells[id].role = "empty";
-      }
-    });
     assignments = {};
     standardReplicateSize = 0;
   }
