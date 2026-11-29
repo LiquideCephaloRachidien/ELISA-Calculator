@@ -2,7 +2,7 @@
 {% block title %}Calculator · ELISA Studio{% endblock %}
 {% block content %}
   <h1>ELISA calculator</h1>
-  <p class="lede">Enter optical densities for known standards. The standard curve is calculated in the browser. If not done already, <a href="{{ url_for('public.dilutions') }}">dilute reagents</a> before plating.</p>
+  <p class="lede">Mark wells as standards and enter each well's concentration and optical density. The standard curve is calculated in the browser from those wells. If not done already, <a href="{{ url_for('public.dilutions') }}">dilute reagents</a> before plating.</p>
   <noscript>
     <p class="flash flash-error">This calculator needs JavaScript to plot the curve and flag replicate disagreements.</p>
   </noscript>
@@ -59,7 +59,7 @@
       <p class="hint">Each standard needs a number, its concentration, and two optical densities. The average is the mean of those two readings.</p>
       <div class="table-scroll">
         <table class="standards-table">
-          <thead>
+          <thead> <!-- table header row -->
             <tr>
               <th scope="col">Standard</th>
               <th scope="col">Concentration</th>
@@ -88,7 +88,7 @@
 
     <section aria-labelledby="results-heading">
       <h2 id="results-heading">Standard curve</h2>
-      <p id="fit-status">Enter at least two standards to plot the curve.</p>
+      <p id="fit-status">Mark at least two standard wells, each with a concentration and an optical density, to plot the curve.</p>
       <canvas id="curve-canvas" width="640" height="360" role="img" aria-label="Standard curve plot"></canvas>
       <dl id="fit-summary" hidden>
         <div><dt>Slope</dt><dd data-field="slope">—</dd></div>

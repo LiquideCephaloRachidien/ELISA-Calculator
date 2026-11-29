@@ -1,3 +1,5 @@
+#checks the register and login forms
+
 """Turn untrusted form and JSON input into a clean document.
 
 Client-side checks are only for immediate feedback. Every write goes

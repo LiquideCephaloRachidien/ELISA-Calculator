@@ -1,5 +1,11 @@
 # ELISA Studio
 
+TA suggestions:
+- add a print/share function
+- implement the save function
+- 
+
+
 source .venv/bin/activate
 flask run
 

@@ -1,3 +1,5 @@
+#registers and account, logs in, and logs out
+
 from flask import Blueprint, flash, redirect, render_template, request, session, url_for
 
 from app.security import hash_password, safe_next, validate_csrf, verify_password
@@ -10,16 +12,16 @@ bp = Blueprint("auth", __name__)
 @bp.route("/login", methods=["GET", "POST"])
 def login():
     if request.method == "POST":
-        validate_csrf()
+        validate_csrf() #checks if the CSRF token is valid
         next_url = request.form.get("next", "")
         try:
-            credentials = parse_login(request.form)
-        except ValueError as error:
+            credentials = parse_login(request.form) #reads the email and password
+        except ValueError as error: #if email/password invalid, message flashed and login page shown again 
             flash(str(error), "error")
             return render_template(
                 "login.html",
                 next_url=next_url,
-                email=request.form.get("email", ""),
+                email=request.form.get("email", ""), #the entered email is kept in the field
             )
         user_id = find_user_id(credentials["email"])
         record = read_user(user_id) if user_id else None

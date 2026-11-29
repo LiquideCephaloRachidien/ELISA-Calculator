@@ -17,6 +17,8 @@
     "L": 1000000,
   };
 
+  //returns the family of the unit, either "mass", "percent", or "fold".
+  //dilute calls this on the stock and target units to check if they are the same family
   function family(unit) {
     if (Object.prototype.hasOwnProperty.call(MASS_TO_PG_PER_ML, unit)) {
       return "mass";
@@ -30,6 +32,8 @@
     return "";
   }
 
+  //reads the three numbers the dilution formula needs (stock concentration, target concentration, and final volume)
+  //it returns either null, NaN, or a number, which dilute then uses to calculate the dilution
   function parseDecimal(raw) {
     var text = String(raw == null ? "" : raw).trim().replace(/\s/g, "");
     if (text === "") {
@@ -66,6 +70,7 @@
     return formatSig(microliters) + " µL";
   }
 
+  //calculates the dilution. 
   function dilute(input) {
     var stock = parseDecimal(input.stock);
     var target = parseDecimal(input.target);

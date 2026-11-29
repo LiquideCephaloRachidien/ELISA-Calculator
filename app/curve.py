@@ -50,6 +50,8 @@ def percent_difference(a: float, b: float) -> float | None:
     raise NotImplementedError
 
 
+#currently unused. this is the server copy of the curve.js function fitLine
+#it is used to recompute the slope, intercept, and R2 itself and store the result instead of trusting whatever the browser sends
 def fit_line(points: list[dict]) -> dict | None:
     """Return {"slope", "intercept", "r2"} or None when a line cannot be fit."""
     count = len(points)
@@ -75,6 +77,8 @@ def fit_line(points: list[dict]) -> dict | None:
     return {"slope": slope, "intercept": intercept, "r2": r2}
 
 
+#currently unused. this is the server copy of the curve.js function predictConcentration
+#it's a placeholder for reading an unknown sample's concentration off the fitted line
 def predict_concentration(
     slope: float,
     intercept: float,

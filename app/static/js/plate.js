@@ -4,6 +4,7 @@
 (function () {
   "use strict";
 
+  //note: change to let
   var ROWS = ["A", "B", "C", "D", "E", "F", "G", "H"];
   var plate = document.getElementById("plate");
   var controls = document.getElementById("plate-controls");
@@ -20,6 +21,7 @@
   var concentrationField = document.getElementById("well-concentration-field");
   var nameField = document.getElementById("well-name-field");
 
+  //change to let
   var ROLE_LABELS = {
     blank: "blank",
     standard: "standard",
@@ -28,6 +30,7 @@
     negative: "negative control",
   };
 
+  //change to let
   var wells = {};
   var selected = "";
   var strokeActive = false;
@@ -41,8 +44,9 @@
     return checked ? checked.value : "type";
   }
 
+  //reports which well type is selected
   function chosenType() {
-    var checked = controls.querySelector('input[name="plate-type"]:checked');
+    var checked = controls.querySelector('input[name="plate-type"]:checked'); //finds the checked radio button named plate-type
     return checked ? checked.value : "blank";
   }
 
@@ -109,6 +113,7 @@
     well.concentration = wellConcentration.value.trim();
     well.name = wellName.value.trim();
     paint(selected);
+    changed();
   }
 
   function applyMode() {
@@ -160,6 +165,7 @@
     wells[id].role = type;
     selected = "";
     paint(id);
+    changed();
   }
 
   function strokeBetween(fromId, toId) {
@@ -194,6 +200,7 @@
     wellName.value = "";
     showRoleFields();
     paintAll();
+    changed();
   }
 
   function endStroke() {
@@ -203,8 +210,14 @@
     if (!strokeMoved && originMatched) {
       wells[strokeOrigin].role = "empty";
       paint(strokeOrigin);
+      changed();
     }
     strokeActive = false;
+  }
+
+  //the curve reads these wells, so any edit asks the calculator to redraw
+  function changed() {
+    plate.dispatchEvent(new CustomEvent("elisa-plate-change"));
   }
 
   function addLabel(text) {
