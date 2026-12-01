@@ -44,6 +44,97 @@
   var marks = {};
   var assignments = {};
   var standardReplicateSize = 0;
+  var DECIMAL_COMPLETE = /^\d+(?:[.,]\d+)?$/;
+  var DECIMAL_PARTIAL = /^\d+[.,]$/;
+
+  // Same limits as parse_run. Empty is allowed. A trailing separator is kept
+  // only while the number is still being typed.
+  function decimalState(text, maximum) {
+    var head;
+    var value;
+    if (text === "") {
+      return "empty";
+    }
+    if (DECIMAL_PARTIAL.test(text)) {
+      head = Number(text.slice(0, -1));
+      if (!isFinite(head) || head < 0 || (maximum !== null && head > maximum)) {
+        return "bad";
+      }
+      return "partial";
+    }
+    if (!DECIMAL_COMPLETE.test(text)) {
+      return "bad";
+    }
+    value = Number(text.replace(",", "."));
+    if (!isFinite(value) || value < 0 || (maximum !== null && value > maximum)) {
+      return "bad";
+    }
+    return "ok";
+  }
+
+  function decimalMessage(maximum) {
+    if (maximum === null) {
+      return "Enter concentrations that are zero or greater.";
+    }
+    return "Enter optical densities from 0 to 4.";
+  }
+
+  function showValue(input, value) {
+    input.value = value;
+    input.dataset.accepted = value;
+    input.setCustomValidity("");
+  }
+
+  function rejectInput(input, message) {
+    input.value = input.dataset.accepted || "";
+    input.setCustomValidity(message);
+    input.reportValidity();
+    input.setCustomValidity("");
+  }
+
+  function guardDecimal(input, maximum, event) {
+    var start;
+    var end;
+    var next;
+    if (!event.data) {
+      return;
+    }
+    start = input.selectionStart || 0;
+    end = input.selectionEnd || 0;
+    next = (input.value.slice(0, start) + event.data + input.value.slice(end)).trim();
+    if (decimalState(next, maximum) === "bad") {
+      event.preventDefault();
+      input.setCustomValidity(decimalMessage(maximum));
+      input.reportValidity();
+      input.setCustomValidity("");
+    }
+  }
+
+  function commitDecimal(input, maximum) {
+    var text = input.value.trim();
+    var state = decimalState(text, maximum);
+    if (state === "bad") {
+      rejectInput(input, decimalMessage(maximum));
+      return input.dataset.accepted || "";
+    }
+    if (state === "partial") {
+      return null;
+    }
+    if (text !== input.value) {
+      input.value = text;
+    }
+    input.dataset.accepted = text;
+    input.setCustomValidity("");
+    return text;
+  }
+
+  function finishDecimal(input, maximum) {
+    var text = input.value.trim();
+    if (decimalState(text, maximum) === "partial") {
+      input.value = text.slice(0, -1);
+    }
+    writeOd();
+  }
 
   function mode() {
     var checked = controls.querySelector('input[name="plate-mode"]:checked');
@@ -106,9 +197,9 @@
     var well = wells[id];
     wellLabel.textContent = "Well " + id;
     wellOd.disabled = false;
-    wellOd.value = well.od;
-    wellConcentration.value = well.concentration;
-    wellName.value = well.name;
+    showValue(wellOd, well.od);
+    showValue(wellConcentration, well.concentration);
+    showValue(wellName, well.name);
     showRoleFields();
     wellOd.focus();
   }
@@ -118,9 +209,21 @@
       return;
     }
     var well = wells[selected];
-    well.od = wellOd.value.trim();
-    well.concentration = wellConcentration.value.trim();
-    well.name = wellName.value.trim();
+    var od = commitDecimal(wellOd, 4);
+    var concentration = commitDecimal(wellConcentration, null);
+    var name = wellName.value.trim();
+    if (od !== null) {
+      well.od = od;
+    }
+    if (concentration !== null) {
+      well.concentration = concentration;
+    }
+    if (name.length > 80) {
+      rejectInput(wellName, "Sample names must be 80 characters or fewer.");
+      name = wellName.dataset.accepted || "";
+    }
+    wellName.dataset.accepted = name;
+    well.name = name;
     paint(selected);
     changed();
   }
@@ -203,10 +306,10 @@
       }
     });
     wellLabel.textContent = "Click a well";
-    wellOd.value = "";
+    showValue(wellOd, "");
     wellOd.disabled = true;
-    wellConcentration.value = "";
-    wellName.value = "";
+    showValue(wellConcentration, "");
+    showValue(wellName, "");
     showRoleFields();
     clearAssignments();
     stopMarking();
@@ -412,6 +515,39 @@
     }
   });
   odEditor.addEventListener("input", writeOd);
+  wellOd.addEventListener("beforeinput", function (event) {
+    guardDecimal(wellOd, 4, event);
+  });
+  wellConcentration.addEventListener("beforeinput", function (event) {
+    guardDecimal(wellConcentration, null, event);
+  });
+  wellOd.addEventListener("blur", function () {
+    finishDecimal(wellOd, 4);
+  });
+  wellConcentration.addEventListener("blur", function () {
+    finishDecimal(wellConcentration, null);
+  });
+  wellName.addEventListener("beforeinput", function (event) {
+    var start;
+    var end;
+    var next;
+    if (!event.data) {
+      return;
+    }
+    start = wellName.selectionStart || 0;
+    end = wellName.selectionEnd || 0;
+    next = wellName.value.slice(0, start) + event.data + wellName.value.slice(end);
+    if (next.length > 80) {
+      event.preventDefault();
+      wellName.setCustomValidity("Sample names must be 80 characters or fewer.");
+      wellName.reportValidity();
+      wellName.setCustomValidity("");
+    }
+  });
+  wellName.addEventListener("blur", function () {
+    wellName.value = wellName.value.trim();
+    writeOd();
+  });
   document.getElementById("clear-plate").addEventListener("click", clearPlate);
   document.getElementById("mark-standards").addEventListener("click", function () {
     hidingReadings = true;
@@ -530,10 +666,10 @@
 
   function resetEditor() {
     wellLabel.textContent = "Click a well";
-    wellOd.value = "";
+    showValue(wellOd, "");
     wellOd.disabled = true;
-    wellConcentration.value = "";
-    wellName.value = "";
+    showValue(wellConcentration, "");
+    showValue(wellName, "");
     showRoleFields();
   }
 

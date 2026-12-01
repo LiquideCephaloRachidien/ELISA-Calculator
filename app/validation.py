@@ -1,5 +1,6 @@
 #checks the register and login forms
 
+
 """Turn untrusted form and JSON input into a clean document.
 
 Client-side checks are only for immediate feedback. Every write goes
@@ -49,16 +50,17 @@ import re
 
 from app.config import Config
 
-_EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+_EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$") #email validation regex
 
 
+#reads one field out of a submitted login or registration form, and makes sure the value is text
 def _form_text(form: dict, name: str) -> str:
-    value = form.get(name, "")
-    if not isinstance(value, str):
+    value = form.get(name, "") #get the field texxt, or "" if field was left out
+    if not isinstance(value, str): #if the value is not a string, raise an error
         raise ValueError("That form could not be read.")
     return value
 
-
+#reads create account form and prepares the three values for storage
 def parse_registration(form: dict) -> dict:
     """Return email, display_name, and password. Raise ValueError for the user."""
     email = _form_text(form, "email").strip().lower()
@@ -105,6 +107,7 @@ _DECIMAL_RE = re.compile(r"\d+(?:[.,]\d+)?")
 _MARK_RE = re.compile(r"^([1-9]\d*)\.([123])$")
 
 
+#input validation of numbers
 def _decimal_text(raw: str, *, minimum: float, maximum: float | None, bad: str) -> str:
     text = raw.strip()
     if text == "":
