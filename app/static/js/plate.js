@@ -436,6 +436,90 @@
   });
   document.getElementById("standard-mark-done").addEventListener("click", finishMarking);
 
+  // Seven duplicate standards down columns 1 and 2 (A through G), blanks at
+  // H1 and H2, and a named sample in every remaining well. Concentrations are ng/mL.
+  var DEMO_CONCENTRATIONS = ["500", "250", "125", "62.5", "31.25", "15.625", "7.8125"];
+  var DEMO_STANDARD_ODS = [
+    ["2.482", "2.514"],
+    ["1.895", "1.868"],
+    ["1.240", "1.262"],
+    ["0.745", "0.729"],
+    ["0.422", "0.435"],
+    ["0.248", "0.241"],
+    ["0.145", "0.151"],
+  ];
+  var DEMO_SAMPLE_ODS = {
+    A3: "1.412", A4: "1.398", A5: "0.512", A6: "0.525", A7: "2.110", A8: "2.085", A9: "0.188", A10: "0.194", A11: "0.945", A12: "0.962",
+    B3: "0.318", B4: "0.326", B5: "1.654", B6: "1.671", B7: "0.812", B8: "0.798", B9: "1.120", B10: "1.105", B11: "0.340", B12: "0.352",
+    C3: "1.725", C4: "1.710", C5: "0.618", C6: "0.631", C7: "1.502", C8: "1.489", C9: "0.275", C10: "0.281", C11: "1.940", C12: "1.918",
+    D3: "0.885", D4: "0.901", D5: "0.210", D6: "0.204", D7: "1.320", D8: "1.345", D9: "0.490", D10: "0.478", D11: "1.775", D12: "1.792",
+    E3: "0.410", E4: "0.419", E5: "1.185", E6: "1.170", E7: "0.672", E8: "0.684", E9: "2.240", E10: "2.215", E11: "0.695", E12: "0.710",
+    F3: "1.045", F4: "1.060", F5: "0.312", F6: "0.305", F7: "1.580", F8: "1.564", F9: "0.840", F10: "0.855", F11: "0.215", F12: "0.222",
+    G3: "0.560", G4: "0.548", G5: "1.820", G6: "1.845", G7: "0.990", G8: "0.975", G9: "0.385", G10: "0.392", G11: "1.455", G12: "1.440",
+    H3: "0.258", H4: "0.264", H5: "0.770", H6: "0.782", H7: "2.015", H8: "1.995", H9: "0.640", H10: "0.652", H11: "1.290", H12: "1.308",
+  };
+
+  function fillDemo() {
+    var rowIndex;
+    strokeActive = false;
+    selected = "";
+    clearAssignments();
+    stopMarking();
+    for (rowIndex = 0; rowIndex < ROWS.length; rowIndex += 1) {
+      var row = ROWS[rowIndex];
+      var col;
+      for (col = 1; col <= 12; col += 1) {
+        var id = row + col;
+        var well = wells[id];
+        well.od = "";
+        well.role = "empty";
+        well.concentration = "";
+        well.name = "";
+        if (col <= 2 && row !== "H") {
+          well.role = "standard";
+          well.concentration = DEMO_CONCENTRATIONS[rowIndex];
+          well.od = DEMO_STANDARD_ODS[rowIndex][col - 1];
+          assignments[id] = (rowIndex + 1) + "." + col;
+        } else if (row === "H" && col <= 2) {
+          well.role = "blank";
+          well.od = col === 1 ? "0.054" : "0.058";
+        } else {
+          well.role = "sample";
+          well.name = id;
+          well.od = DEMO_SAMPLE_ODS[id];
+        }
+      }
+    }
+    standardReplicateSize = 2;
+    replicateSize = 2;
+    var unit = document.getElementById("unit");
+    if (unit) {
+      unit.value = "ng/mL";
+    }
+    wellLabel.textContent = "Click a well";
+    wellOd.value = "";
+    wellOd.disabled = true;
+    wellConcentration.value = "";
+    wellName.value = "";
+    showRoleFields();
+    paintAll();
+    changed();
+  }
+
+  var demoLink = document.getElementById("demo-plate");
+  if (demoLink) {
+    demoLink.addEventListener("click", function (event) {
+      event.preventDefault();
+      fillDemo();
+    });
+  }
+  if (new URLSearchParams(window.location.search).get("demo") === "1") {
+    fillDemo();
+    var cleaned = new URL(window.location.href);
+    cleaned.searchParams.delete("demo");
+    window.history.replaceState(null, "", cleaned.pathname + cleaned.search + cleaned.hash);
+  }
+
   window.ElisaPlate = {
     wells: wells,
     standardGroups: standardGroups,

@@ -78,7 +78,7 @@ def fit_line(points: list[dict]) -> dict | None:
 
 
 #currently unused. this is the server copy of the curve.js function predictConcentration
-#it's a placeholder for reading an unknown sample's concentration off the fitted line
+#it reads an unknown sample's concentration off the fitted line
 def predict_concentration(
     slope: float,
     intercept: float,
@@ -86,4 +86,6 @@ def predict_concentration(
     dilution: float,
 ) -> float | None:
     """Return dilution * (od - intercept) / slope, or None if slope is 0."""
-    raise NotImplementedError
+    if slope == 0:
+        return None
+    return dilution * (mean_corrected_od - intercept) / slope

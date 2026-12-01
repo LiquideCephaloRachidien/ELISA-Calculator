@@ -39,9 +39,27 @@ main {
   border-bottom: 1px solid var(--line);
 }
 
+.brand-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
 .brand {
   color: inherit;
   font-weight: 700;
+  text-decoration: none;
+}
+
+.demo-button {
+  display: inline-block;
+  padding: 0.3rem 0.7rem;
+  border: 2px solid #000;
+  border-radius: 0.6rem;
+  background: transparent;
+  color: #000;
+  font-size: 0.9rem;
+  line-height: 1.4;
   text-decoration: none;
 }
 
@@ -131,7 +149,11 @@ table { width: 100%; min-width: 40rem; border-collapse: collapse; }
 .standards-table { min-width: 36rem; }
 
 .standards-table th,
-.standards-table td { text-align: center; }
+.standards-table td,
+.results-table th,
+.results-table td { text-align: center; }
+
+#sample-results { margin: 0 0 1.25rem; }
 
 th,
 td {

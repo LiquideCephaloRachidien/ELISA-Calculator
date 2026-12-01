@@ -54,8 +54,11 @@
       };
     },
 
-    predictConcentration: function (_slope, _intercept, _meanCorrectedOd, _dilution) {
-      throw new Error("ElisaCurve.predictConcentration is not implemented");
+    predictConcentration: function (slope, intercept, meanCorrectedOd, dilution) {
+      if (slope === 0 || !isFinite(slope) || !isFinite(intercept) || !isFinite(meanCorrectedOd) || !isFinite(dilution)) {
+        return null;
+      }
+      return dilution * (meanCorrectedOd - intercept) / slope;
     },
   };
 })();

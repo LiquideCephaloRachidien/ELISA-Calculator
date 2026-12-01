@@ -3,6 +3,7 @@
 
 // Standards under the plate list the groups marked on the plate.
 // Each row shows that standard's concentration, optical densities, and average.
+// Results under the curve list each sample's concentration read from that line.
 // Cells are built with createElement. Never use innerHTML.
 (function () {
   "use strict"; //turns on strict mode for the function. It throws errors for certain actions, like creating global variables via a typo
@@ -116,6 +117,7 @@
       status.textContent = data.length < 2
         ? "Mark at least two standards on the plate, each with one concentration and an optical density, to plot the curve."
         : "These standards share one concentration, so a line cannot be fit.";
+      renderResults(null);
       return;
     }
     summary.hidden = false;
@@ -123,6 +125,7 @@
     summary.querySelector('[data-field="intercept"]').textContent = formatStat(line.intercept);
     summary.querySelector('[data-field="r2"]').textContent = formatStat(line.r2);
     status.textContent = "Line fitted to " + data.length + " standards.";
+    renderResults(line);
   }
 
   function textCell(tag, text) {
@@ -178,6 +181,93 @@
       return "—";
     }
     return formatAverage(sum / count);
+  }
+
+  //one row per sample name. A blank name stays attached to its own well.
+  function sampleGroups() {
+    var wells = window.ElisaPlate && window.ElisaPlate.wells;
+    var groups = {};
+    var order = [];
+    if (!wells) {
+      return [];
+    }
+    Object.keys(wells).forEach(function (id) {
+      var well = wells[id];
+      var name;
+      var od;
+      if (well.role !== "sample") {
+        return;
+      }
+      name = String(well.name || "").trim() || id;
+      var row = id.charAt(0);
+      var col = Number(id.slice(1));
+      if (!groups[name]) {
+        groups[name] = { name: name, sum: 0, count: 0, row: row, col: col };
+        order.push(name);
+      } else if (row < groups[name].row || (row === groups[name].row && col < groups[name].col)) {
+        groups[name].row = row;
+        groups[name].col = col;
+      }
+      od = parseDecimal(well.od);
+      if (od === null) {
+        return;
+      }
+      groups[name].sum += od;
+      groups[name].count += 1;
+    });
+    order.sort(function (a, b) {
+      var left = groups[a];
+      var right = groups[b];
+      if (left.row !== right.row) {
+        return left.row < right.row ? -1 : 1;
+      }
+      return left.col - right.col;
+    });
+    return order.map(function (name) {
+      var group = groups[name];
+      return {
+        name: group.name,
+        count: group.count,
+        mean: group.count ? group.sum / group.count : null,
+      };
+    });
+  }
+
+  function renderResults(line) {
+    var resultsBody = document.getElementById("sample-results-body");
+    var concentrationHeading = document.getElementById("sample-concentration-heading");
+    var unitInput = document.getElementById("unit");
+    var unitText = unitInput ? unitInput.value.trim() : "";
+    var samples;
+    if (!resultsBody) {
+      return;
+    }
+    if (concentrationHeading) {
+      concentrationHeading.textContent = unitText ? "Concentration (" + unitText + ")" : "Concentration";
+    }
+    clearChildren(resultsBody);
+    samples = sampleGroups();
+    if (!samples.length) {
+      var empty = document.createElement("tr");
+      var message = textCell("td", "No samples on the plate.");
+      message.colSpan = 3;
+      empty.appendChild(message);
+      resultsBody.appendChild(empty);
+      return;
+    }
+    samples.forEach(function (sample) {
+      var row = document.createElement("tr");
+      var name = textCell("th", sample.name);
+      var concentration = null;
+      name.scope = "row";
+      row.appendChild(name);
+      row.appendChild(textCell("td", sample.count ? formatAverage(sample.mean) : "—"));
+      if (line && sample.count && window.ElisaCurve) {
+        concentration = window.ElisaCurve.predictConcentration(line.slope, line.intercept, sample.mean, 1);
+      }
+      row.appendChild(textCell("td", formatStat(concentration)));
+      resultsBody.appendChild(row);
+    });
   }
 
   function renderStandards() {
