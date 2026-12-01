@@ -44,6 +44,7 @@ Rules
   "snapshot" on the server. The snapshot is overwritten on every save.
 """
 
+import math
 import re
 
 from app.config import Config
@@ -95,3 +96,117 @@ def parse_login(form: dict) -> dict:
 
 def parse_assay(payload: dict) -> dict:
     raise NotImplementedError
+
+
+_ROWS = "ABCDEFGH"
+_WELL_IDS = tuple(f"{row}{col}" for row in _ROWS for col in range(1, 13))
+_ROLES = {"empty", "blank", "standard", "sample", "positive", "negative"}
+_DECIMAL_RE = re.compile(r"\d+(?:[.,]\d+)?")
+_MARK_RE = re.compile(r"^([1-9]\d*)\.([123])$")
+
+
+def _decimal_text(raw: str, *, minimum: float, maximum: float | None, bad: str) -> str:
+    text = raw.strip()
+    if text == "":
+        return ""
+    if not _DECIMAL_RE.fullmatch(text):
+        raise ValueError(bad)
+    normalized = text.replace(",", ".", 1)
+    try:
+        value = float(normalized)
+    except ValueError:
+        raise ValueError(bad) from None
+    if not math.isfinite(value) or value < minimum or (maximum is not None and value > maximum):
+        raise ValueError(bad)
+    return normalized
+
+
+def parse_run(payload: dict) -> dict:
+    """Return the plate, title, and notes worth storing. Raise ValueError for the user.
+
+    Computed slope, R², and sample concentrations are not accepted. The
+    calculator fits those again when the run is opened.
+    """
+    if not isinstance(payload, dict):
+        raise ValueError("That run could not be read.")
+
+    title = payload.get("title", "")
+    notes = payload.get("notes", "")
+    if not isinstance(title, str) or not isinstance(notes, str):
+        raise ValueError("That run could not be read.")
+    title = title.strip()
+    if not title:
+        raise ValueError("Enter a title.")
+    if len(title) > 120:
+        raise ValueError("Title must be 120 characters or fewer.")
+    if len(notes) > 2000:
+        raise ValueError("Notes must be 2000 characters or fewer.")
+
+    subtract = payload.get("subtract_blanks", False)
+    if not isinstance(subtract, bool):
+        raise ValueError("That run could not be read.")
+
+    size = payload.get("replicate_size", 0)
+    if isinstance(size, bool) or size not in (0, 2, 3):
+        raise ValueError("That run could not be read.")
+
+    incoming = payload.get("wells")
+    if not isinstance(incoming, list) or len(incoming) != len(_WELL_IDS):
+        raise ValueError("That plate could not be read.")
+    by_id = {}
+    for item in incoming:
+        if not isinstance(item, dict):
+            raise ValueError("That plate could not be read.")
+        well_id = item.get("id")
+        role = item.get("role")
+        od = item.get("od", "")
+        concentration = item.get("concentration", "")
+        name = item.get("name", "")
+        if well_id not in _WELL_IDS or well_id in by_id or role not in _ROLES:
+            raise ValueError("That plate could not be read.")
+        if not isinstance(od, str) or not isinstance(concentration, str) or not isinstance(name, str):
+            raise ValueError("That plate could not be read.")
+        name = name.strip()
+        if len(name) > 80:
+            raise ValueError("Sample names must be 80 characters or fewer.")
+        by_id[well_id] = {
+            "id": well_id,
+            "role": role,
+            "od": _decimal_text(od, minimum=Config.OD_MIN, maximum=Config.OD_MAX, bad="Enter optical densities from 0 to 4."),
+            "concentration": _decimal_text(
+                concentration,
+                minimum=0,
+                maximum=None,
+                bad="Enter concentrations that are zero or greater.",
+            ),
+            "name": name,
+        }
+
+    raw_assignments = payload.get("assignments", {})
+    if not isinstance(raw_assignments, dict):
+        raise ValueError("That plate could not be read.")
+    if size == 0 and raw_assignments:
+        raise ValueError("That plate could not be read.")
+    assignments = {}
+    seen_marks = set()
+    for well_id, mark in raw_assignments.items():
+        if not isinstance(well_id, str) or not isinstance(mark, str):
+            raise ValueError("That plate could not be read.")
+        found = _MARK_RE.fullmatch(mark)
+        if well_id not in by_id or by_id[well_id]["role"] != "standard" or found is None:
+            raise ValueError("That plate could not be read.")
+        group = int(found.group(1))
+        replicate = int(found.group(2))
+        if group > len(_WELL_IDS) or replicate > size or mark in seen_marks:
+            raise ValueError("That plate could not be read.")
+        seen_marks.add(mark)
+        assignments[well_id] = mark
+
+    return {
+        "title": title,
+        "notes": notes,
+        "subtract_blanks": subtract,
+        "replicate_size": size,
+        "wells": [by_id[well_id] for well_id in _WELL_IDS],
+        "assignments": assignments,
+    }

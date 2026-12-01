@@ -492,16 +492,89 @@
     }
     standardReplicateSize = 2;
     replicateSize = 2;
-    var unit = document.getElementById("unit");
-    if (unit) {
-      unit.value = "ng/mL";
-    }
     wellLabel.textContent = "Click a well";
     wellOd.value = "";
     wellOd.disabled = true;
     wellConcentration.value = "";
     wellName.value = "";
     showRoleFields();
+    paintAll();
+    changed();
+  }
+
+  function snapshot() {
+    var list = [];
+    var savedAssignments = {};
+    ROWS.forEach(function (row) {
+      var col;
+      for (col = 1; col <= 12; col += 1) {
+        var well = wells[row + col];
+        list.push({
+          id: well.id,
+          od: well.od,
+          role: well.role,
+          concentration: well.concentration,
+          name: well.name,
+        });
+      }
+    });
+    Object.keys(assignments).forEach(function (id) {
+      savedAssignments[id] = assignments[id];
+    });
+    return {
+      wells: list,
+      assignments: savedAssignments,
+      replicate_size: standardReplicateSize,
+    };
+  }
+
+  function resetEditor() {
+    wellLabel.textContent = "Click a well";
+    wellOd.value = "";
+    wellOd.disabled = true;
+    wellConcentration.value = "";
+    wellName.value = "";
+    showRoleFields();
+  }
+
+  function loadSaved(run) {
+    var title = document.getElementById("assay-title");
+    var notes = document.getElementById("notes");
+    var blanks = document.getElementById("subtract-blanks");
+    if (!run || !run.wells) {
+      return;
+    }
+    strokeActive = false;
+    selected = "";
+    clearAssignments();
+    stopMarking();
+    run.wells.forEach(function (item) {
+      var well = wells[item.id];
+      if (!well) {
+        return;
+      }
+      well.od = item.od || "";
+      well.role = item.role || "empty";
+      well.concentration = item.concentration || "";
+      well.name = item.name || "";
+    });
+    Object.keys(run.assignments || {}).forEach(function (id) {
+      if (wells[id]) {
+        assignments[id] = run.assignments[id];
+      }
+    });
+    standardReplicateSize = run.replicate_size || 0;
+    replicateSize = standardReplicateSize;
+    if (title) {
+      title.value = run.title || "";
+    }
+    if (notes) {
+      notes.value = run.notes || "";
+    }
+    if (blanks) {
+      blanks.checked = !!run.subtract_blanks;
+    }
+    resetEditor();
     paintAll();
     changed();
   }
@@ -513,7 +586,14 @@
       fillDemo();
     });
   }
-  if (new URLSearchParams(window.location.search).get("demo") === "1") {
+  var savedNode = document.getElementById("saved-run");
+  if (savedNode) {
+    try {
+      loadSaved(JSON.parse(savedNode.textContent));
+    } catch (error) {
+      // A damaged saved run leaves the empty plate in place.
+    }
+  } else if (new URLSearchParams(window.location.search).get("demo") === "1") {
     fillDemo();
     var cleaned = new URL(window.location.href);
     cleaned.searchParams.delete("demo");
@@ -526,5 +606,6 @@
     standardReplicateSize: function () {
       return standardReplicateSize;
     },
+    snapshot: snapshot,
   };
 })();

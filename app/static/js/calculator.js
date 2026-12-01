@@ -276,15 +276,9 @@
 
   function renderResults(line) {
     var resultsBody = document.getElementById("sample-results-body");
-    var concentrationHeading = document.getElementById("sample-concentration-heading");
-    var unitInput = document.getElementById("unit");
-    var unitText = unitInput ? unitInput.value.trim() : "";
     var samples;
     if (!resultsBody) {
       return;
-    }
-    if (concentrationHeading) {
-      concentrationHeading.textContent = unitText ? "Concentration (" + unitText + ")" : "Concentration";
     }
     clearChildren(resultsBody);
     samples = sampleGroups();
@@ -357,10 +351,6 @@
   }
 
 
-  var unit = document.getElementById("unit");
-  if (unit) {
-    unit.addEventListener("input", plotCurve);
-  }
   var subtract = document.getElementById("subtract-blanks");
   if (subtract) {
     subtract.addEventListener("change", function () {
@@ -378,4 +368,65 @@
   window.addEventListener("resize", plotCurve);
   renderStandards();
   plotCurve();
+
+  var saveButton = document.getElementById("save-assay");
+  var saveStatus = document.getElementById("save-status");
+  var titleInput = document.getElementById("assay-title");
+  var notesInput = document.getElementById("notes");
+  if (saveButton && saveStatus && titleInput && notesInput) {
+    saveButton.addEventListener("click", function () {
+      var tokenNode = document.querySelector('meta[name="csrf-token"]');
+      var token = tokenNode ? tokenNode.getAttribute("content") : "";
+      var plateState = window.ElisaPlate && window.ElisaPlate.snapshot && window.ElisaPlate.snapshot();
+      saveStatus.classList.remove("is-error");
+      if (!titleInput.value.trim()) {
+        saveStatus.textContent = "Enter a title.";
+        saveStatus.classList.add("is-error");
+        titleInput.focus();
+        return;
+      }
+      if (!token || !plateState) {
+        saveStatus.textContent = "Reload the page and try again.";
+        saveStatus.classList.add("is-error");
+        return;
+      }
+      saveButton.disabled = true;
+      saveButton.textContent = "Saving…";
+      fetch("/runs", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRF-Token": token,
+        },
+        body: JSON.stringify({
+          title: titleInput.value,
+          notes: notesInput.value,
+          subtract_blanks: subtractBlanks(),
+          wells: plateState.wells,
+          assignments: plateState.assignments,
+          replicate_size: plateState.replicate_size,
+        }),
+      }).then(function (response) {
+        return response.json().then(function (data) {
+          return { ok: response.ok, data: data };
+        });
+      }).then(function (result) {
+        if (result.ok) {
+          window.location.assign("/dashboard");
+          return;
+        }
+        saveStatus.textContent = result.data && result.data.error
+          ? result.data.error
+          : "That run could not be saved.";
+        saveStatus.classList.add("is-error");
+        saveButton.disabled = false;
+        saveButton.textContent = "Save";
+      }).catch(function () {
+        saveStatus.textContent = "That run could not be saved.";
+        saveStatus.classList.add("is-error");
+        saveButton.disabled = false;
+        saveButton.textContent = "Save";
+      });
+    });
+  }
 })();

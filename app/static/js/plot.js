@@ -141,13 +141,11 @@
       context.strokeStyle = ink;
       context.strokeRect(plot.left, plot.top, plot.right - plot.left, plot.bottom - plot.top);
 
-      var unit = document.getElementById("unit");
-      var unitText = unit && unit.value.trim() ? " (" + unit.value.trim() + ")" : "";
       context.fillStyle = ink;
       context.font = "13px system-ui, sans-serif";
       context.textAlign = "center";
       context.textBaseline = "bottom";
-      context.fillText("Concentration" + unitText, (plot.left + plot.right) / 2, cssHeight - 4);
+      context.fillText("Concentration", (plot.left + plot.right) / 2, cssHeight - 4);
 
       context.save();
       context.translate(16, (plot.top + plot.bottom) / 2);

@@ -4,13 +4,43 @@
   <h1>Lab dashboard</h1>
   <p class="lede">Saved standard curves and notes stay with your account.</p>
   <p><a href="{{ url_for('public.home') }}">Open the calculator</a></p>
+  <form class="run-import" method="post" action="{{ url_for('dashboard.import_run') }}" enctype="multipart/form-data">
+    <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+    <label for="run-file">Import a run</label>
+    <div class="run-import-row">
+      <input id="run-file" name="run_file" type="file" accept=".json,application/json" required>
+      <button type="submit">Import</button>
+    </div>
+    <p class="hint">JSON file from Export.</p>
+  </form>
   {% if runs %}
     <ul class="run-list">
       {% for run in runs %}
-        <li>{{ run.title }}</li>
+        <li class="run-card">
+          <a class="run-banner" href="{{ url_for('public.home', run=run.id) }}">
+            <span class="run-title">{{ run.title }}</span>
+            <span class="run-review">Review</span>
+            {% if run.saved_on %}
+              <span class="run-when">Saved {{ run.saved_on }}</span>
+            {% endif %}
+            {% if run.notes %}
+              <span class="run-notes">{{ run.notes }}</span>
+            {% endif %}
+          </a>
+          <div class="run-actions">
+            <a class="button-quiet" href="{{ url_for('dashboard.export_run', run_id=run.id) }}">Export</a>
+            <form class="run-delete" method="post" action="{{ url_for('dashboard.delete_run', run_id=run.id) }}">
+              <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="button-quiet">Delete</button>
+            </form>
+          </div>
+        </li>
       {% endfor %}
     </ul>
   {% else %}
     <p>No saved runs yet.</p>
   {% endif %}
+{% endblock %}
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
 {% endblock %}

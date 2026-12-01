@@ -122,37 +122,22 @@
     </section>
 
     <fieldset>
-      <legend>Assay</legend>
-      <div class="fields">
-        <div>
-          <label for="assay-title">Title</label>
-          <input id="assay-title" name="title" maxlength="120" spellcheck="true">
-        </div>
-        <div>
-          <label for="unit">Concentration unit</label>
-          <input id="unit" name="unit" list="unit-options" value="pg/mL" maxlength="20" spellcheck="false">
-          <datalist id="unit-options">
-            <option value="pg/mL"></option>
-            <option value="ng/mL"></option>
-            <option value="µg/mL"></option>
-            <option value="ng/L"></option>
-            <option value="U/mL"></option>
-          </datalist>
-        </div>
-        <div>
-          <label for="blank-od">Blank optical density</label>
-          <input id="blank-od" name="blank_od" inputmode="decimal" value="0" spellcheck="false" aria-describedby="blank-hint">
-          <p id="blank-hint" class="hint">Subtracted from every replicate before the means are taken. Leave 0 if the standards are already blanked.</p>
-        </div>
+      <legend>Save</legend>
+      <div>
+        <label for="assay-title">Title</label>
+        <input id="assay-title" name="title" maxlength="120" spellcheck="true">
       </div>
-    </fieldset>
-
-    <fieldset>
-      <legend>Notes</legend>
-      <label for="notes" class="visually-hidden">Notes</label>
-      <textarea id="notes" name="notes" maxlength="2000" rows="4" placeholder="Kit lot, plate number, anything you want kept with a saved run."></textarea>
+      <div class="save-notes">
+        <label for="notes">Notes</label>
+        <textarea id="notes" name="notes" maxlength="2000" rows="4" placeholder="Kit lot, plate number, anything you want kept with a saved run."></textarea>
+      </div>
+      <button type="button" id="save-assay">Save</button>
+      <p id="save-status" class="save-status" role="status"></p>
     </fieldset>
   </form>
+  {% if saved_run %}
+    <script id="saved-run" type="application/json">{{ saved_run|tojson }}</script>
+  {% endif %}
 
 {% endblock %}
 {% block scripts %}

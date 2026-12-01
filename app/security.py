@@ -34,10 +34,26 @@ def csrf_token() -> str:
     return token
 
 
-def validate_csrf() -> None:
-    sent = request.form.get("_csrf_token", "")
+def _sent_csrf() -> str:
+    header = request.headers.get("X-CSRF-Token", "")
+    if isinstance(header, str) and header:
+        return header
+    form_token = request.form.get("_csrf_token", "")
+    if isinstance(form_token, str):
+        return form_token
+    return ""
+
+
+def csrf_matches() -> bool:
     expected = session.get("_csrf_token", "")
-    if not expected or not sent or not secrets.compare_digest(expected, sent):
+    sent = _sent_csrf()
+    if not isinstance(expected, str) or not expected or not sent:
+        return False
+    return secrets.compare_digest(expected, sent)
+
+
+def validate_csrf() -> None:
+    if not csrf_matches():
         abort(400)
 
 
