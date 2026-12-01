@@ -67,6 +67,47 @@
     return values[0];
   }
 
+  //the plate keeps the entered readings. When the box is checked, calculations
+  //use each reading minus the mean of the wells marked blank.
+  function subtractBlanks() {
+    var box = document.getElementById("subtract-blanks");
+    return !!(box && box.checked);
+  }
+
+  function blankMean() {
+    var wells = window.ElisaPlate && window.ElisaPlate.wells;
+    var sum = 0;
+    var count = 0;
+    if (!subtractBlanks() || !wells) {
+      return 0;
+    }
+    Object.keys(wells).forEach(function (id) {
+      var well = wells[id];
+      var od;
+      if (well.role !== "blank") {
+        return;
+      }
+      od = parseDecimal(well.od);
+      if (od === null) {
+        return;
+      }
+      sum += od;
+      count += 1;
+    });
+    if (!count) {
+      return 0;
+    }
+    return sum / count;
+  }
+
+  function corrected(text) {
+    var value = parseDecimal(text);
+    if (value === null) {
+      return null;
+    }
+    return value - blankMean();
+  }
+
   //reads the standards marked on the plate. Each group is one point:
   //its concentration on x, and the average of its optical densities on y.
   function standardPoints() {
@@ -82,7 +123,7 @@
       var sum = 0;
       var count = 0;
       group.ods.forEach(function (text) {
-        var od = parseDecimal(text);
+        var od = corrected(text);
         if (od === null) {
           return;
         }
@@ -170,7 +211,7 @@
     var sum = 0;
     var count = 0;
     ods.forEach(function (text) {
-      var value = parseDecimal(text);
+      var value = corrected(text);
       if (value === null) {
         return;
       }
@@ -208,7 +249,7 @@
         groups[name].row = row;
         groups[name].col = col;
       }
-      od = parseDecimal(well.od);
+      od = corrected(well.od);
       if (od === null) {
         return;
       }
@@ -304,7 +345,11 @@
       row.appendChild(number);
       row.appendChild(textCell("td", concentrationText(group)));
       group.ods.forEach(function (od) {
-        row.appendChild(textCell("td", String(od).trim() || "—"));
+        var shown = subtractBlanks() ? corrected(od) : null;
+        var text = subtractBlanks()
+          ? (shown === null ? "—" : formatAverage(shown))
+          : (String(od).trim() || "—");
+        row.appendChild(textCell("td", text));
       });
       row.appendChild(textCell("td", averageText(group.ods)));
       body.appendChild(row);
@@ -315,6 +360,13 @@
   var unit = document.getElementById("unit");
   if (unit) {
     unit.addEventListener("input", plotCurve);
+  }
+  var subtract = document.getElementById("subtract-blanks");
+  if (subtract) {
+    subtract.addEventListener("change", function () {
+      renderStandards();
+      plotCurve();
+    });
   }
   var plate = document.getElementById("plate");
   if (plate) {

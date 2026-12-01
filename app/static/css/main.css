@@ -255,6 +255,15 @@ input.flag-bad { background: var(--bad); }
 #od-editor p { margin: 0 0 0.75rem; font-weight: 600; }
 #od-editor div { margin-bottom: 0.75rem; }
 
+.blank-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0 0 0.75rem;
+}
+
+.blank-toggle input { width: auto; }
+
 #standard-marker { margin-bottom: 0.75rem; }
 #standard-marker p { margin: 0 0 0.5rem; }
 #mark-standards,
