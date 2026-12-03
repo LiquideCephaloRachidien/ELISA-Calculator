@@ -1,17 +1,8 @@
 # ELISA Studio
 
-TA suggestions:
-- add a print/share function
-- implement the save function
-- 
-
-
-source .venv/bin/activate
-flask run
-
 Web calculator for ELISA standard curves. Individual SOEN 287 project, Fall 2026.
 
-Visitors enter optical densities and get a linear standard curve in the browser, without an account. Signed-in users will save runs to their own JSON file. The curve math and account creation are specified and not implemented yet. See `app/curve.py`.
+Visitors enter optical densities and get a linear standard curve in the browser, without an account. Signed-in users save runs to their own JSON file.
 
 ## Stack
 
@@ -42,8 +33,6 @@ Open http://127.0.0.1:5001 . The port is 5001 because macOS AirPlay uses 5000.
 
 `flask run` reads `.flaskenv` (committed) and `.env` (gitignored). `.flaskenv` turns the debugger on for local work. That debugger must not be reachable from another machine. The app refuses to boot if `APP_ENV=production` and `FLASK_DEBUG=1`.
 
-Cursor should pick `.venv` up from `.vscode/settings.json`. If imports look missing, select the interpreter at `.venv/bin/python`.
-
 ## Where code goes
 
 | Concern | File |
@@ -64,10 +53,8 @@ Scripts are plain files loaded in order (`curve.js`, then `plot.js`, then `calcu
 
 ## Data
 
-User files are created when registration exists. Do not commit them. `.gitignore` already excludes `data/index.json` and `data/users/*.json`.
+Registration creates one JSON file per account. Do not commit those files. `.gitignore` already excludes `data/index.json` and `data/users/*.json`.
 
-A saved run stores inputs only (standards, samples, blank, notes). The server recomputes slope, R², and concentrations into a `snapshot` when a run is saved. The client is not allowed to supply those results.
-
-## Deploy later
+## Deploy
 
 Use one Flask process on Render with gunicorn, `APP_ENV=production`, `FLASK_DEBUG=0`, and a fresh `SECRET_KEY`. Do not use `flask run` on the public host. Vercel is a poor fit for this Flask app.
