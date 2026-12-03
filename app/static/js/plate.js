@@ -686,6 +686,7 @@
 
   function loadSaved(run) {
     var title = document.getElementById("assay-title");
+    var unit = document.getElementById("assay-unit");
     var notes = document.getElementById("notes");
     var blanks = document.getElementById("subtract-blanks");
     if (!run || !run.wells) {
@@ -714,6 +715,9 @@
     replicateSize = standardReplicateSize;
     if (title) {
       title.value = run.title || "";
+    }
+    if (unit && run.unit) {
+      unit.value = run.unit;
     }
     if (notes) {
       notes.value = run.notes || "";

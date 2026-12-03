@@ -123,9 +123,22 @@
 
     <fieldset>
       <legend>Save</legend>
-      <div>
-        <label for="assay-title">Title</label>
-        <input id="assay-title" name="title" maxlength="120" spellcheck="true">
+      <div class="save-identity">
+        <div>
+          <label for="assay-title">Title</label>
+          <input id="assay-title" name="title" maxlength="120" spellcheck="true">
+        </div>
+        <div>
+          <label for="assay-unit">Unit</label>
+          <select id="assay-unit" name="unit">
+            <option value="pg/mL" selected>pg/mL</option>
+            <option value="ng/mL">ng/mL</option>
+            <option value="µg/mL">µg/mL</option>
+            <option value="mg/mL">mg/mL</option>
+            <option value="U/mL">U/mL</option>
+            <option value="IU/mL">IU/mL</option>
+          </select>
+        </div>
       </div>
       <div class="save-notes">
         <label for="notes">Notes</label>

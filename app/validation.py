@@ -20,7 +20,7 @@ Assay document (what we store; results are not accepted from the client)
   "id": "32 hex",
   "title": "1–120 chars",
   "notes": "0–2000 chars",
-  "unit": "1–20 chars, default pg/mL",
+  "unit": "pg/mL, ng/mL, µg/mL, mg/mL, U/mL, or IU/mL; missing becomes pg/mL",
   "blank_od": 0.0,
   "created_at": "ISO-8601 UTC",
   "updated_at": "ISO-8601 UTC",
@@ -102,6 +102,7 @@ def parse_assay(payload: dict) -> dict:
 
 
 #parse_run uses this to check saved or imported plates
+_UNITS = ("pg/mL", "ng/mL", "µg/mL", "mg/mL", "U/mL", "IU/mL")
 _ROWS = "ABCDEFGH" #rows of the plate
 _WELL_IDS = tuple(f"{row}{col}" for row in _ROWS for col in range(1, 13)) #all the wells on the plate
 _ROLES = {"empty", "blank", "standard", "sample", "positive", "negative"} #roles of the wells
@@ -125,9 +126,18 @@ def _decimal_text(raw: str, *, minimum: float, maximum: float | None, bad: str) 
         raise ValueError(bad)
     return normalized
 
+#one concentration unit for the whole run; a missing unit is pg/mL
+def _concentration_unit(value: object) -> str:
+    if value is None or value == "":
+        return "pg/mL"
+    if not isinstance(value, str) or value not in _UNITS:
+        raise ValueError("Choose a concentration unit.")
+    return value
+
+
 #parse_run checks the saved or imported plates
-def parse_run(payload: dict) -> dict: 
-    """Return the plate, title, and notes worth storing. Raise ValueError for the user.
+def parse_run(payload: dict) -> dict:
+    """Return the plate, title, notes, and unit worth storing. Raise ValueError for the user.
 
     Computed slope, R², and sample concentrations are not accepted. The
     calculator fits those again when the run is opened.
@@ -212,6 +222,7 @@ def parse_run(payload: dict) -> dict:
     return {
         "title": title,
         "notes": notes,
+        "unit": _concentration_unit(payload.get("unit", "")),
         "subtract_blanks": subtract,
         "replicate_size": size,
         "wells": [by_id[well_id] for well_id in _WELL_IDS],
