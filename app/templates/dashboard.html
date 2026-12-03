@@ -18,7 +18,12 @@
       {% for run in runs %}
         <li class="run-card">
           <a class="run-banner" href="{{ url_for('public.home', run=run.id) }}">
-            <span class="run-title">{{ run.title }}</span>
+            <span class="run-heading">
+              <span class="run-title">{{ run.title }}</span>
+              {% if run.unit %}
+                <span class="run-unit">{{ run.unit }}</span>
+              {% endif %}
+            </span>
             <span class="run-review">Review</span>
             {% if run.saved_on %}
               <span class="run-when">Saved {{ run.saved_on }}</span>

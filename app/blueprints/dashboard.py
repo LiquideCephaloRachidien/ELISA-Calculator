@@ -109,10 +109,12 @@ def _banners(record: dict | None) -> list[dict]:
             continue
         if not isinstance(title, str) or not title:
             continue
+        unit = run.get("unit")
         banners.append(
             {
                 "id": run_id,
                 "title": title,
+                "unit": unit.strip() if isinstance(unit, str) else "",
                 "saved_on": _saved_on(run.get("created_at")),
                 "notes": _preview(run.get("notes")),
             }

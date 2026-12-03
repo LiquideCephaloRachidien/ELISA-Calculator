@@ -372,8 +372,9 @@
   var saveButton = document.getElementById("save-assay");
   var saveStatus = document.getElementById("save-status");
   var titleInput = document.getElementById("assay-title");
+  var unitInput = document.getElementById("assay-unit");
   var notesInput = document.getElementById("notes");
-  if (saveButton && saveStatus && titleInput && notesInput) {
+  if (saveButton && saveStatus && titleInput && unitInput && notesInput) {
     saveButton.addEventListener("click", function () {
       var tokenNode = document.querySelector('meta[name="csrf-token"]');
       var token = tokenNode ? tokenNode.getAttribute("content") : "";
@@ -400,6 +401,7 @@
         },
         body: JSON.stringify({
           title: titleInput.value,
+          unit: unitInput.value,
           notes: notesInput.value,
           subtract_blanks: subtractBlanks(),
           wells: plateState.wells,
