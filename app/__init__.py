@@ -1,3 +1,6 @@
+#this file creates the app and registers the blueprints
+#
+
 import os
 
 from flask import Flask, render_template

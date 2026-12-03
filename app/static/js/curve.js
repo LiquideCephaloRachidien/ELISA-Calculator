@@ -1,6 +1,10 @@
 // Linear ELISA curve. Keep in sync with app/curve.py (that file is the spec).
 // Points are {x: concentration, y: meanCorrectedOd}.
 // Thresholds are duplicated from app/config.py.
+
+
+//POTENTIAL IMPROVEMENT: ADD A 4PL CURVE FITTING ALGORITHM (4 PARAMETER LOGISTIC CURVE)
+//it would avoid negative concentrations
 (function () {
   "use strict";
 

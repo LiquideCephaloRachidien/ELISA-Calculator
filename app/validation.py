@@ -63,11 +63,12 @@ def _form_text(form: dict, name: str) -> str:
 #reads create account form and prepares the three values for storage
 def parse_registration(form: dict) -> dict:
     """Return email, display_name, and password. Raise ValueError for the user."""
-    email = _form_text(form, "email").strip().lower()
-    display_name = _form_text(form, "display_name").strip()
+    email = _form_text(form, "email").strip().lower() #trim spaces off and make lowercase
+    display_name = _form_text(form, "display_name").strip() 
     password = _form_text(form, "password")
     confirm = _form_text(form, "password_confirm")
 
+    #input validation of email, display name, and password
     if not email or len(email) > 254 or not _EMAIL_RE.fullmatch(email):
         raise ValueError("Enter a valid email address.")
     if not display_name or len(display_name) > 40:
@@ -80,7 +81,7 @@ def parse_registration(form: dict) -> dict:
         raise ValueError("Passwords do not match.")
     return {"email": email, "display_name": display_name, "password": password}
 
-
+#checks the login form
 def parse_login(form: dict) -> dict:
     """Return email and password. Every failure uses the same sentence."""
     email = _form_text(form, "email").strip().lower()
@@ -95,19 +96,20 @@ def parse_login(form: dict) -> dict:
         raise ValueError("Email or password is incorrect.")
     return {"email": email, "password": password}
 
-
+#useless for now, to delete
 def parse_assay(payload: dict) -> dict:
     raise NotImplementedError
 
 
-_ROWS = "ABCDEFGH"
-_WELL_IDS = tuple(f"{row}{col}" for row in _ROWS for col in range(1, 13))
-_ROLES = {"empty", "blank", "standard", "sample", "positive", "negative"}
-_DECIMAL_RE = re.compile(r"\d+(?:[.,]\d+)?")
-_MARK_RE = re.compile(r"^([1-9]\d*)\.([123])$")
+#parse_run uses this to check saved or imported plates
+_ROWS = "ABCDEFGH" #rows of the plate
+_WELL_IDS = tuple(f"{row}{col}" for row in _ROWS for col in range(1, 13)) #all the wells on the plate
+_ROLES = {"empty", "blank", "standard", "sample", "positive", "negative"} #roles of the wells
+_DECIMAL_RE = re.compile(r"\d+(?:[.,]\d+)?") #decimal validation regex
+_MARK_RE = re.compile(r"^([1-9]\d*)\.([123])$") #mark validation regex
 
 
-#input validation of numbers
+#helper function for input validation of numbers, used in parse_run
 def _decimal_text(raw: str, *, minimum: float, maximum: float | None, bad: str) -> str:
     text = raw.strip()
     if text == "":
@@ -123,38 +125,39 @@ def _decimal_text(raw: str, *, minimum: float, maximum: float | None, bad: str) 
         raise ValueError(bad)
     return normalized
 
-
-def parse_run(payload: dict) -> dict:
+#parse_run checks the saved or imported plates
+def parse_run(payload: dict) -> dict: 
     """Return the plate, title, and notes worth storing. Raise ValueError for the user.
 
     Computed slope, R², and sample concentrations are not accepted. The
     calculator fits those again when the run is opened.
     """
-    if not isinstance(payload, dict):
+    #check import
+    if not isinstance(payload, dict): #if the payload is not a dictionary, raise an error
         raise ValueError("That run could not be read.")
 
-    title = payload.get("title", "")
-    notes = payload.get("notes", "")
-    if not isinstance(title, str) or not isinstance(notes, str):
+    title = payload.get("title", "") #get the title, or "" if not present
+    notes = payload.get("notes", "") #get the notes, or "" if not present
+    if not isinstance(title, str) or not isinstance(notes, str): #if the title or notes are not strings, raise an error
         raise ValueError("That run could not be read.")
-    title = title.strip()
-    if not title:
+    title = title.strip() #trim spaces off the title
+    if not title: #if the title is empty, raise an error
         raise ValueError("Enter a title.")
-    if len(title) > 120:
+    if len(title) > 120: #if the title is longer than 120 characters, raise an error
         raise ValueError("Title must be 120 characters or fewer.")
-    if len(notes) > 2000:
+    if len(notes) > 2000: #if the notes are longer than 2000 characters, raise an error
         raise ValueError("Notes must be 2000 characters or fewer.")
 
-    subtract = payload.get("subtract_blanks", False)
-    if not isinstance(subtract, bool):
+    subtract = payload.get("subtract_blanks", False) #get the subtract blanks, or False if not present
+    if not isinstance(subtract, bool): #if the subtract blanks is not a boolean, raise an error
         raise ValueError("That run could not be read.")
 
-    size = payload.get("replicate_size", 0)
-    if isinstance(size, bool) or size not in (0, 2, 3):
+    size = payload.get("replicate_size", 0) #get the replicate size, or 0 if not present
+    if isinstance(size, bool) or size not in (0, 2, 3): #if the replicate size is not a boolean or not 0, 2, or 3, raise an error
         raise ValueError("That run could not be read.")
 
-    incoming = payload.get("wells")
-    if not isinstance(incoming, list) or len(incoming) != len(_WELL_IDS):
+    incoming = payload.get("wells") #get the wells, raise error if not a list or 
+    if not isinstance(incoming, list) or len(incoming) != len(_WELL_IDS): #checks if is a list and if there are 96 entries
         raise ValueError("That plate could not be read.")
     by_id = {}
     for item in incoming:
@@ -165,7 +168,7 @@ def parse_run(payload: dict) -> dict:
         od = item.get("od", "")
         concentration = item.get("concentration", "")
         name = item.get("name", "")
-        if well_id not in _WELL_IDS or well_id in by_id or role not in _ROLES:
+        if well_id not in _WELL_IDS or well_id in by_id or role not in _ROLES: #if well is is not A1 through H2, or role is not empty/blank/standard/sample/positive/negative, raise an error
             raise ValueError("That plate could not be read.")
         if not isinstance(od, str) or not isinstance(concentration, str) or not isinstance(name, str):
             raise ValueError("That plate could not be read.")
@@ -185,12 +188,13 @@ def parse_run(payload: dict) -> dict:
             "name": name,
         }
 
-    raw_assignments = payload.get("assignments", {})
+    #check standard marks
+    raw_assignments = payload.get("assignments", {}) 
     if not isinstance(raw_assignments, dict):
         raise ValueError("That plate could not be read.")
     if size == 0 and raw_assignments:
         raise ValueError("That plate could not be read.")
-    assignments = {}
+    assignments = {} #assignments is a dictionary of well_id to mark
     seen_marks = set()
     for well_id, mark in raw_assignments.items():
         if not isinstance(well_id, str) or not isinstance(mark, str):

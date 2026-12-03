@@ -4,9 +4,13 @@
 //   line: null or {slope, intercept, r2}
 // Scale the backing store by devicePixelRatio before drawing, and set the
 // canvas accessible name from the slope and R² when a line exists.
+
+
+//This file draws the standard-curve graph (no curve fitting)
 (function () {
   "use strict";
 
+  //read a color from the page stylesheet and give it to canvas
   function cssNumber(name, fallback) {
     var value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
     return value || fallback;
@@ -27,12 +31,13 @@
     return factor * power;
   }
 
+  //builds the list of numbers written along one axis
   function ticks(min, max) {
     var span = max - min;
     if (!(span > 0)) {
       return [min];
     }
-    var step = niceStep(span);
+    var step = niceStep(span); //chooses the gap between the numbers
     var start = Math.ceil((min - step * 1e-9) / step) * step;
     var values = [];
     var index;
@@ -63,6 +68,7 @@
     return String(Math.round(value * 10000) / 10000);
   }
 
+  //pads the range of values with a small amount to make the graph look better
   function paddedRange(values, includeZero) {
     var min = Math.min.apply(null, values);
     var max = Math.max.apply(null, values);
@@ -78,14 +84,17 @@
     return { min: min - span * 0.08, max: max + span * 0.08 };
   }
 
+  //graph code
   window.ElisaPlot = {
     drawCurve: function (canvas, points, line) {
+      //define sizes and ratios
       var cssWidth = canvas.clientWidth || canvas.width;
       var cssHeight = Math.max(220, Math.round(cssWidth * 360 / 640));
       var ratio = window.devicePixelRatio || 1;
       canvas.style.height = cssHeight + "px";
       canvas.width = Math.round(cssWidth * ratio);
       canvas.height = Math.round(cssHeight * ratio);
+
 
       var context = canvas.getContext("2d");
       context.setTransform(ratio, 0, 0, ratio, 0, 0);
@@ -99,15 +108,19 @@
       context.fillStyle = panel;
       context.fillRect(0, 0, cssWidth, cssHeight);
 
+      //translate data values into screen pixels
       var plot = { left: 64, right: cssWidth - 20, top: 16, bottom: cssHeight - 48 };
       var xValues = points.length ? points.map(function (point) { return point.x; }) : [0, 1];
       var yValues = points.length ? points.map(function (point) { return point.y; }) : [0, 1];
       var xRange = paddedRange(xValues, true);
       var yRange = paddedRange(yValues, true);
 
+      //converts concentration value into horizontal pixel coordinate
       function xPixel(value) {
         return plot.left + (value - xRange.min) / (xRange.max - xRange.min) * (plot.right - plot.left);
       }
+
+      //converts OD value into vertical pixel coordinate
       function yPixel(value) {
         return plot.bottom - (value - yRange.min) / (yRange.max - yRange.min) * (plot.bottom - plot.top);
       }
@@ -154,6 +167,7 @@
       context.fillText("Average optical density", 0, 0);
       context.restore();
 
+      //draws the line if it exists
       if (line) {
         context.save();
         context.beginPath();
@@ -168,6 +182,7 @@
         context.restore();
       }
 
+      //draws the points
       points.forEach(function (point) {
         context.beginPath();
         context.fillStyle = accent;

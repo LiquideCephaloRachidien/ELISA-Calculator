@@ -1,4 +1,4 @@
-#updates a comment for now. 
+#this file checks the CSRF token (checks whether the form came from this site) 
 
 """Session gate, CSRF, and password hashing.
 
@@ -15,17 +15,18 @@ from functools import wraps
 from flask import abort, redirect, request, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 
-
+#turns a password into the string that gets stored
 def hash_password(password: str) -> str:
     return generate_password_hash(password)
 
-
+#checks a typed password against the hash stored in the account file (called by login)
 def verify_password(password: str, password_hash: str) -> bool:
     if not password_hash:
         return False
     return check_password_hash(password_hash, password)
 
 
+#returns the random token stored for this login session
 def csrf_token() -> str:
     token = session.get("_csrf_token")
     if not token:

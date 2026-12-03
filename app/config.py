@@ -1,3 +1,5 @@
+#this file sets the configuration for the app
+
 import os
 from pathlib import Path
 

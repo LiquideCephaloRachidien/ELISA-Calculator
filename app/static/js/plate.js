@@ -12,6 +12,7 @@
     return;
   }
 
+  //find the elements on the page
   var typePicker = document.getElementById("type-picker");
   var odEditor = document.getElementById("od-editor");
   var wellLabel = document.getElementById("well-label");
@@ -47,8 +48,7 @@
   var DECIMAL_COMPLETE = /^\d+(?:[.,]\d+)?$/;
   var DECIMAL_PARTIAL = /^\d+[.,]$/;
 
-  // Same limits as parse_run. Empty is allowed. A trailing separator is kept
-  // only while the number is still being typed.
+  // checks the optical density or concentration string while it is being typed
   function decimalState(text, maximum) {
     var head;
     var value;
@@ -110,18 +110,19 @@
     }
   }
 
+  //makes decision based on decimalState (empty, partial, ok)
   function commitDecimal(input, maximum) {
     var text = input.value.trim();
     var state = decimalState(text, maximum);
     if (state === "bad") {
-      rejectInput(input, decimalMessage(maximum));
+      rejectInput(input, decimalMessage(maximum)); //if the number is bad, reject the input
       return input.dataset.accepted || "";
     }
     if (state === "partial") {
-      return null;
+      return null; //if the number is partial, return null
     }
     if (text !== input.value) {
-      input.value = text;
+      input.value = text; //if the number is ok, update the input
     }
     input.dataset.accepted = text;
     input.setCustomValidity("");
@@ -136,6 +137,10 @@
     writeOd();
   }
 
+
+
+
+  //reports which mode is selected
   function mode() {
     var checked = controls.querySelector('input[name="plate-mode"]:checked');
     return checked ? checked.value : "type";
@@ -147,6 +152,7 @@
     return checked ? checked.value : "blank";
   }
 
+  //paints the well button with the appropriate text and color
   function paint(id) {
     var well = wells[id];
     var button = plate.querySelector('[data-well="' + id + '"]');
@@ -174,6 +180,7 @@
     button.setAttribute("aria-label", parts.join(", "));
   }
 
+  //redraws every well button on the plate, for example when you switch between type and values mode, selecting well, standard marking, filling demo well
   function paintAll() {
     ROWS.forEach(function (row) {
       for (var col = 1; col <= 12; col += 1) {
@@ -182,6 +189,7 @@
     });
   }
 
+  //shows the role fields for the selected well
   function showRoleFields() {
     if (!selected) {
       concentrationField.hidden = true;
@@ -193,6 +201,7 @@
     nameField.hidden = role !== "sample";
   }
 
+  //loads the optical density for the selected well
   function loadOd(id) {
     var well = wells[id];
     wellLabel.textContent = "Well " + id;
@@ -204,6 +213,7 @@
     wellOd.focus();
   }
 
+  //writes optical density, concentration and name for selected mode
   function writeOd() {
     if (mode() !== "od" || !selected) {
       return;
@@ -244,6 +254,7 @@
     paintAll();
   }
 
+  //runs when you click a well in values mode; selects that well and fills editor with its readings
   function onWell(id) {
     selected = id;
     paintAll();
