@@ -4,14 +4,14 @@
 (function () {
   "use strict";
 
-  var MASS_TO_PG_PER_ML = {
+  let MASS_TO_PG_PER_ML = {
     "pg/mL": 1,
     "ng/mL": 1000,
     "µg/mL": 1000000,
     "mg/mL": 1000000000,
   };
 
-  var VOLUME_TO_UL = {
+  let VOLUME_TO_UL = {
     "µL": 1,
     "mL": 1000,
     "L": 1000000,
@@ -35,7 +35,7 @@
   //reads the three numbers the dilution formula needs (stock concentration, target concentration, and final volume)
   //it returns either null, NaN, or a number, which dilute then uses to calculate the dilution
   function parseDecimal(raw) {
-    var text = String(raw == null ? "" : raw).trim().replace(/\s/g, "");
+    let text = String(raw == null ? "" : raw).trim().replace(/\s/g, "");
     if (text === "") {
       return null;
     }
@@ -48,7 +48,7 @@
     if (!/^\d+(\.\d+)?$/.test(text)) {
       return NaN;
     }
-    var value = Number(text);
+    let value = Number(text);
     return isFinite(value) ? value : NaN;
   }
 
@@ -60,7 +60,7 @@
   }
 
   function friendlyVolume(microliters) {
-    var abs = Math.abs(microliters);
+    let abs = Math.abs(microliters);
     if (abs >= 1000000) {
       return formatSig(microliters / 1000000) + " L";
     }
@@ -72,10 +72,10 @@
 
   //calculates the dilution. 
   function dilute(input) {
-    var stock = parseDecimal(input.stock);
-    var target = parseDecimal(input.target);
-    var volume = parseDecimal(input.volume);
-    var name = String(input.name || "").trim();
+    let stock = parseDecimal(input.stock);
+    let target = parseDecimal(input.target);
+    let volume = parseDecimal(input.volume);
+    let name = String(input.name || "").trim();
     if (stock === null && target === null && volume === null && name === "") {
       return { state: "empty" };
     }
@@ -97,8 +97,8 @@
         message: "Concentrations and the final volume have to be greater than zero.",
       };
     }
-    var stockFamily = family(input.stockUnit);
-    var targetFamily = family(input.targetUnit);
+    let stockFamily = family(input.stockUnit);
+    let targetFamily = family(input.targetUnit);
     if (stockFamily === "" || targetFamily === "") {
       return { state: "error", message: "Choose a unit." };
     }
@@ -112,8 +112,8 @@
       return { state: "error", message: "Choose a volume unit." };
     }
 
-    var c1 = stockFamily === "mass" ? stock * MASS_TO_PG_PER_ML[input.stockUnit] : stock;
-    var c2 = targetFamily === "mass" ? target * MASS_TO_PG_PER_ML[input.targetUnit] : target;
+    let c1 = stockFamily === "mass" ? stock * MASS_TO_PG_PER_ML[input.stockUnit] : stock;
+    let c2 = targetFamily === "mass" ? target * MASS_TO_PG_PER_ML[input.targetUnit] : target;
     if (c2 > c1) {
       return {
         state: "error",
@@ -121,10 +121,10 @@
       };
     }
 
-    var finalUl = volume * VOLUME_TO_UL[input.volumeUnit];
-    var same = Math.abs(c1 - c2) / c1 < 1e-12;
-    var stockUl = same ? finalUl : (c2 / c1) * finalUl;
-    var diluentUl = same ? 0 : finalUl - stockUl;
+    let finalUl = volume * VOLUME_TO_UL[input.volumeUnit];
+    let same = Math.abs(c1 - c2) / c1 < 1e-12;
+    let stockUl = same ? finalUl : (c2 / c1) * finalUl;
+    let diluentUl = same ? 0 : finalUl - stockUl;
     if (diluentUl < 0) {
       diluentUl = 0;
     }
@@ -145,11 +145,11 @@
     if (result.state === "error") {
       return result.message;
     }
-    var prefix = result.name ? result.name + ": " : "";
+    let prefix = result.name ? result.name + ": " : "";
     if (result.fold === 1) {
       return prefix + "Use " + friendlyVolume(result.stockUl) + " of stock undiluted.";
     }
-    var text =
+    let text =
       prefix +
       "Take " +
       friendlyVolume(result.stockUl) +
@@ -169,17 +169,17 @@
     describe: describe,
   };
 
-  var form = document.getElementById("dilution-form");
+  let form = document.getElementById("dilution-form");
   if (!form) {
     return;
   }
 
-  var rows = document.getElementById("dilution-rows");
-  var template = document.getElementById("reagent-template");
+  let rows = document.getElementById("dilution-rows");
+  let template = document.getElementById("reagent-template");
 
   function readRow(row) {
     function value(field) {
-      var element = row.querySelector("[data-field='" + field + "']");
+      let element = row.querySelector("[data-field='" + field + "']");
       return element ? element.value : "";
     }
     return {
@@ -194,19 +194,19 @@
   }
 
   function updateRow(row) {
-    var result = dilute(readRow(row));
-    var output = row.querySelector("[data-field='result']");
+    let result = dilute(readRow(row));
+    let output = row.querySelector("[data-field='result']");
     output.textContent = describe(result);
     output.classList.toggle("is-error", result.state === "error");
   }
 
   function reindex() {
-    var cards = rows.querySelectorAll("[data-kind='reagent']");
+    let cards = rows.querySelectorAll("[data-kind='reagent']");
     Array.prototype.forEach.call(cards, function (card, index) {
-      var number = index + 1;
+      let number = index + 1;
       card.querySelectorAll("label[data-for]").forEach(function (label) {
-        var field = label.getAttribute("data-for");
-        var input = card.querySelector("input[data-field='" + field + "']");
+        let field = label.getAttribute("data-for");
+        let input = card.querySelector("input[data-field='" + field + "']");
         if (!input) {
           return;
         }
@@ -214,7 +214,7 @@
         label.htmlFor = input.id;
       });
       card.querySelectorAll("select[data-field]").forEach(function (select) {
-        var field = select.getAttribute("data-field");
+        let field = select.getAttribute("data-field");
         select.id = "reagent-" + number + "-" + field;
         if (field === "stock-unit") {
           select.setAttribute("aria-label", "Reagent " + number + " stock unit");
@@ -228,10 +228,10 @@
   }
 
   function addRow() {
-    var card = template.content.firstElementChild.cloneNode(true);
+    let card = template.content.firstElementChild.cloneNode(true);
     rows.appendChild(card);
     reindex();
-    var name = card.querySelector("[data-field='name']");
+    let name = card.querySelector("[data-field='name']");
     if (name) {
       name.focus();
     }
@@ -242,31 +242,31 @@
   });
 
   form.addEventListener("input", function (event) {
-    var card = event.target.closest("[data-kind='reagent']");
+    let card = event.target.closest("[data-kind='reagent']");
     if (card) {
       updateRow(card);
     }
   });
 
   form.addEventListener("change", function (event) {
-    var card = event.target.closest("[data-kind='reagent']");
+    let card = event.target.closest("[data-kind='reagent']");
     if (card) {
       updateRow(card);
     }
   });
 
   form.addEventListener("click", function (event) {
-    var add = event.target.closest("[data-action='add-reagent']");
+    let add = event.target.closest("[data-action='add-reagent']");
     if (add) {
       addRow();
       return;
     }
-    var remove = event.target.closest("[data-action='remove-reagent']");
+    let remove = event.target.closest("[data-action='remove-reagent']");
     if (!remove) {
       return;
     }
-    var card = remove.closest("[data-kind='reagent']");
-    var cards = rows.querySelectorAll("[data-kind='reagent']");
+    let card = remove.closest("[data-kind='reagent']");
+    let cards = rows.querySelectorAll("[data-kind='reagent']");
     if (cards.length === 1) {
       card.querySelectorAll("input").forEach(function (input) {
         input.value = "";

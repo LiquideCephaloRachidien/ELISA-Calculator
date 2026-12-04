@@ -4,26 +4,24 @@
 (function () {
   "use strict";
 
-  //note: change to let
-  var ROWS = ["A", "B", "C", "D", "E", "F", "G", "H"];
-  var plate = document.getElementById("plate");
-  var controls = document.getElementById("plate-controls");
+  let ROWS = ["A", "B", "C", "D", "E", "F", "G", "H"];
+  let plate = document.getElementById("plate");
+  let controls = document.getElementById("plate-controls");
   if (!plate || !controls) {
     return;
   }
 
   //find the elements on the page
-  var typePicker = document.getElementById("type-picker");
-  var odEditor = document.getElementById("od-editor");
-  var wellLabel = document.getElementById("well-label");
-  var wellOd = document.getElementById("well-od");
-  var wellConcentration = document.getElementById("well-concentration");
-  var wellName = document.getElementById("well-name");
-  var concentrationField = document.getElementById("well-concentration-field");
-  var nameField = document.getElementById("well-name-field");
+  let typePicker = document.getElementById("type-picker");
+  let odEditor = document.getElementById("od-editor");
+  let wellLabel = document.getElementById("well-label");
+  let wellOd = document.getElementById("well-od");
+  let wellConcentration = document.getElementById("well-concentration");
+  let wellName = document.getElementById("well-name");
+  let concentrationField = document.getElementById("well-concentration-field");
+  let nameField = document.getElementById("well-name-field");
 
-  //change to let
-  var ROLE_LABELS = {
+  let ROLE_LABELS = {
     blank: "blank",
     standard: "standard",
     sample: "sample",
@@ -31,27 +29,26 @@
     negative: "negative control",
   };
 
-  //change to let
-  var wells = {};
-  var selected = "";
-  var strokeActive = false;
-  var strokeOrigin = "";
-  var strokeLast = "";
-  var strokeMoved = false;
-  var originMatched = false;
-  var marking = false;
-  var hidingReadings = false;
-  var replicateSize = 0;
-  var marks = {};
-  var assignments = {};
-  var standardReplicateSize = 0;
-  var DECIMAL_COMPLETE = /^\d+(?:[.,]\d+)?$/;
-  var DECIMAL_PARTIAL = /^\d+[.,]$/;
+  let wells = {};
+  let selected = "";
+  let strokeActive = false;
+  let strokeOrigin = "";
+  let strokeLast = "";
+  let strokeMoved = false;
+  let originMatched = false;
+  let marking = false;
+  let hidingReadings = false;
+  let replicateSize = 0;
+  let marks = {};
+  let assignments = {};
+  let standardReplicateSize = 0;
+  let DECIMAL_COMPLETE = /^\d+(?:[.,]\d+)?$/;
+  let DECIMAL_PARTIAL = /^\d+[.,]$/;
 
   // checks the optical density or concentration string while it is being typed
   function decimalState(text, maximum) {
-    var head;
-    var value;
+    let head;
+    let value;
     if (text === "") {
       return "empty";
     }
@@ -93,9 +90,9 @@
   }
 
   function guardDecimal(input, maximum, event) {
-    var start;
-    var end;
-    var next;
+    let start;
+    let end;
+    let next;
     if (!event.data) {
       return;
     }
@@ -112,8 +109,8 @@
 
   //makes decision based on decimalState (empty, partial, ok)
   function commitDecimal(input, maximum) {
-    var text = input.value.trim();
-    var state = decimalState(text, maximum);
+    let text = input.value.trim();
+    let state = decimalState(text, maximum);
     if (state === "bad") {
       rejectInput(input, decimalMessage(maximum)); //if the number is bad, reject the input
       return input.dataset.accepted || "";
@@ -130,7 +127,7 @@
   }
 
   function finishDecimal(input, maximum) {
-    var text = input.value.trim();
+    let text = input.value.trim();
     if (decimalState(text, maximum) === "partial") {
       input.value = text.slice(0, -1);
     }
@@ -142,26 +139,26 @@
 
   //reports which mode is selected
   function mode() {
-    var checked = controls.querySelector('input[name="plate-mode"]:checked');
+    let checked = controls.querySelector('input[name="plate-mode"]:checked');
     return checked ? checked.value : "type";
   }
 
   //reports which well type is selected
   function chosenType() {
-    var checked = controls.querySelector('input[name="plate-type"]:checked'); //finds the checked radio button named plate-type
+    let checked = controls.querySelector('input[name="plate-type"]:checked'); //finds the checked radio button named plate-type
     return checked ? checked.value : "blank";
   }
 
   //paints the well button with the appropriate text and color
   function paint(id) {
-    var well = wells[id];
-    var button = plate.querySelector('[data-well="' + id + '"]');
-    var active = mode() === "od" && id === selected;
+    let well = wells[id];
+    let button = plate.querySelector('[data-well="' + id + '"]');
+    let active = mode() === "od" && id === selected;
     button.textContent = marks[id] || (hidingReadings ? "" : well.od);
     button.dataset.role = well.role;
     button.classList.toggle("is-selected", active);
     button.setAttribute("aria-pressed", active ? "true" : "false");
-    var parts = ["Well " + id];
+    let parts = ["Well " + id];
     if (ROLE_LABELS[well.role]) {
       parts.push(ROLE_LABELS[well.role]);
     }
@@ -183,7 +180,7 @@
   //redraws every well button on the plate, for example when you switch between type and values mode, selecting well, standard marking, filling demo well
   function paintAll() {
     ROWS.forEach(function (row) {
-      for (var col = 1; col <= 12; col += 1) {
+      for (let col = 1; col <= 12; col += 1) {
         paint(row + col);
       }
     });
@@ -196,14 +193,14 @@
       nameField.hidden = true;
       return;
     }
-    var role = wells[selected].role;
+    let role = wells[selected].role;
     concentrationField.hidden = role !== "standard";
     nameField.hidden = role !== "sample";
   }
 
   //loads the optical density for the selected well
   function loadOd(id) {
-    var well = wells[id];
+    let well = wells[id];
     wellLabel.textContent = "Well " + id;
     wellOd.disabled = false;
     showValue(wellOd, well.od);
@@ -218,10 +215,10 @@
     if (mode() !== "od" || !selected) {
       return;
     }
-    var well = wells[selected];
-    var od = commitDecimal(wellOd, 4);
-    var concentration = commitDecimal(wellConcentration, null);
-    var name = wellName.value.trim();
+    let well = wells[selected];
+    let od = commitDecimal(wellOd, 4);
+    let concentration = commitDecimal(wellConcentration, null);
+    let name = wellName.value.trim();
     if (od !== null) {
       well.od = od;
     }
@@ -239,7 +236,7 @@
   }
 
   function applyMode() {
-    var typing = mode() === "type";
+    let typing = mode() === "type";
     typePicker.hidden = !typing;
     odEditor.hidden = typing;
     if (!typing && selected) {
@@ -262,11 +259,11 @@
   }
 
   function wellFromPoint(x, y) {
-    var element = document.elementFromPoint(x, y);
+    let element = document.elementFromPoint(x, y);
     if (!element || !element.closest) {
       return "";
     }
-    var button = element.closest("[data-well]");
+    let button = element.closest("[data-well]");
     if (!button || !plate.contains(button)) {
       return "";
     }
@@ -281,7 +278,7 @@
   }
 
   function applyType(id) {
-    var type = chosenType();
+    let type = chosenType();
     if (wells[id].role === type) {
       return;
     }
@@ -292,13 +289,13 @@
   }
 
   function strokeBetween(fromId, toId) {
-    var from = cell(fromId);
-    var to = cell(toId);
-    var steps = Math.max(Math.abs(to.row - from.row), Math.abs(to.col - from.col));
-    var i;
+    let from = cell(fromId);
+    let to = cell(toId);
+    let steps = Math.max(Math.abs(to.row - from.row), Math.abs(to.col - from.col));
+    let i;
     for (i = 0; i <= steps; i += 1) {
-      var row = Math.round(from.row + ((to.row - from.row) * i) / steps);
-      var col = Math.round(from.col + ((to.col - from.col) * i) / steps);
+      let row = Math.round(from.row + ((to.row - from.row) * i) / steps);
+      let col = Math.round(from.col + ((to.col - from.col) * i) / steps);
       applyType(ROWS[row] + (col + 1));
     }
   }
@@ -307,9 +304,9 @@
     strokeActive = false;
     selected = "";
     ROWS.forEach(function (row) {
-      var col;
+      let col;
       for (col = 1; col <= 12; col += 1) {
-        var well = wells[row + col];
+        let well = wells[row + col];
         well.od = "";
         well.role = "empty";
         well.concentration = "";
@@ -328,9 +325,9 @@
   }
 
   function nextMark() {
-    var count = Object.keys(marks).length;
-    var group = Math.floor(count / replicateSize) + 1;
-    var replicate = (count % replicateSize) + 1;
+    let count = Object.keys(marks).length;
+    let group = Math.floor(count / replicateSize) + 1;
+    let replicate = (count % replicateSize) + 1;
     return group + "." + replicate;
   }
 
@@ -365,7 +362,7 @@
   }
 
   function sharedConcentration(values) {
-    var i;
+    let i;
     if (!values.length) {
       return "";
     }
@@ -378,21 +375,21 @@
   }
 
   function standardGroups() {
-    var groups = {};
+    let groups = {};
     Object.keys(assignments).forEach(function (id) {
-      var parts = assignments[id].split(".");
-      var number = Number(parts[0]);
-      var replicate = Number(parts[1]);
+      let parts = assignments[id].split(".");
+      let number = Number(parts[0]);
+      let replicate = Number(parts[1]);
       if (!groups[number]) {
         groups[number] = [];
       }
       groups[number].push({ replicate: replicate, well: wells[id] });
     });
     return Object.keys(groups).map(function (key) {
-      var items = groups[key];
-      var ods = [];
-      var concentrations = [];
-      var index;
+      let items = groups[key];
+      let ods = [];
+      let concentrations = [];
+      let index;
       items.sort(function (a, b) {
         return a.replicate - b.replicate;
       });
@@ -403,7 +400,7 @@
         if (item.replicate >= 1 && item.replicate <= ods.length) {
           ods[item.replicate - 1] = item.well.od;
         }
-        var concentration = item.well.concentration.trim();
+        let concentration = item.well.concentration.trim();
         if (concentration) {
           concentrations.push(concentration);
         }
@@ -436,22 +433,22 @@
   }
 
   function addLabel(text) {
-    var label = document.createElement("span");
+    let label = document.createElement("span");
     label.className = "plate-label";
     label.textContent = text;
     plate.appendChild(label);
   }
 
   addLabel("");
-  for (var column = 1; column <= 12; column += 1) {
+  for (let column = 1; column <= 12; column += 1) {
     addLabel(String(column));
   }
 
   ROWS.forEach(function (row) {
     addLabel(row);
-    for (var col = 1; col <= 12; col += 1) {
-      var id = row + col;
-      var button = document.createElement("button");
+    for (let col = 1; col <= 12; col += 1) {
+      let id = row + col;
+      let button = document.createElement("button");
       button.type = "button";
       button.dataset.well = id;
       button.dataset.role = "empty";
@@ -469,7 +466,7 @@
     if (event.pointerType === "mouse" && event.button !== 0) {
       return;
     }
-    var id = wellFromPoint(event.clientX, event.clientY);
+    let id = wellFromPoint(event.clientX, event.clientY);
     if (!id) {
       return;
     }
@@ -493,7 +490,7 @@
     if (!strokeActive) {
       return;
     }
-    var id = wellFromPoint(event.clientX, event.clientY);
+    let id = wellFromPoint(event.clientX, event.clientY);
     if (!id || id === strokeLast) {
       return;
     }
@@ -506,7 +503,7 @@
   plate.addEventListener("pointercancel", endStroke);
 
   plate.addEventListener("click", function (event) {
-    var button = event.target.closest("[data-well]");
+    let button = event.target.closest("[data-well]");
     if (!button || !plate.contains(button)) {
       return;
     }
@@ -539,9 +536,9 @@
     finishDecimal(wellConcentration, null);
   });
   wellName.addEventListener("beforeinput", function (event) {
-    var start;
-    var end;
-    var next;
+    let start;
+    let end;
+    let next;
     if (!event.data) {
       return;
     }
@@ -567,7 +564,7 @@
     paintAll();
   });
   document.getElementById("standard-replicate-choice").addEventListener("click", function (event) {
-    var choice = event.target.closest("[data-replicates]");
+    let choice = event.target.closest("[data-replicates]");
     if (!choice) {
       return;
     }
@@ -585,8 +582,8 @@
 
   // Seven duplicate standards down columns 1 and 2 (A through G), blanks at
   // H1 and H2, and a named sample in every remaining well. Concentrations are ng/mL.
-  var DEMO_CONCENTRATIONS = ["500", "250", "125", "62.5", "31.25", "15.625", "7.8125"];
-  var DEMO_STANDARD_ODS = [
+  let DEMO_CONCENTRATIONS = ["500", "250", "125", "62.5", "31.25", "15.625", "7.8125"];
+  let DEMO_STANDARD_ODS = [
     ["2.482", "2.514"],
     ["1.895", "1.868"],
     ["1.240", "1.262"],
@@ -595,7 +592,7 @@
     ["0.248", "0.241"],
     ["0.145", "0.151"],
   ];
-  var DEMO_SAMPLE_ODS = {
+  let DEMO_SAMPLE_ODS = {
     A3: "1.412", A4: "1.398", A5: "0.512", A6: "0.525", A7: "2.110", A8: "2.085", A9: "0.188", A10: "0.194", A11: "0.945", A12: "0.962",
     B3: "0.318", B4: "0.326", B5: "1.654", B6: "1.671", B7: "0.812", B8: "0.798", B9: "1.120", B10: "1.105", B11: "0.340", B12: "0.352",
     C3: "1.725", C4: "1.710", C5: "0.618", C6: "0.631", C7: "1.502", C8: "1.489", C9: "0.275", C10: "0.281", C11: "1.940", C12: "1.918",
@@ -607,17 +604,17 @@
   };
 
   function fillDemo() {
-    var rowIndex;
+    let rowIndex;
     strokeActive = false;
     selected = "";
     clearAssignments();
     stopMarking();
     for (rowIndex = 0; rowIndex < ROWS.length; rowIndex += 1) {
-      var row = ROWS[rowIndex];
-      var col;
+      let row = ROWS[rowIndex];
+      let col;
       for (col = 1; col <= 12; col += 1) {
-        var id = row + col;
-        var well = wells[id];
+        let id = row + col;
+        let well = wells[id];
         well.od = "";
         well.role = "empty";
         well.concentration = "";
@@ -650,12 +647,12 @@
   }
 
   function snapshot() {
-    var list = [];
-    var savedAssignments = {};
+    let list = [];
+    let savedAssignments = {};
     ROWS.forEach(function (row) {
-      var col;
+      let col;
       for (col = 1; col <= 12; col += 1) {
-        var well = wells[row + col];
+        let well = wells[row + col];
         list.push({
           id: well.id,
           od: well.od,
@@ -685,10 +682,10 @@
   }
 
   function loadSaved(run) {
-    var title = document.getElementById("assay-title");
-    var unit = document.getElementById("assay-unit");
-    var notes = document.getElementById("notes");
-    var blanks = document.getElementById("subtract-blanks");
+    let title = document.getElementById("assay-title");
+    let unit = document.getElementById("assay-unit");
+    let notes = document.getElementById("notes");
+    let blanks = document.getElementById("subtract-blanks");
     if (!run || !run.wells) {
       return;
     }
@@ -697,7 +694,7 @@
     clearAssignments();
     stopMarking();
     run.wells.forEach(function (item) {
-      var well = wells[item.id];
+      let well = wells[item.id];
       if (!well) {
         return;
       }
@@ -730,14 +727,14 @@
     changed();
   }
 
-  var demoLink = document.getElementById("demo-plate");
+  let demoLink = document.getElementById("demo-plate");
   if (demoLink) {
     demoLink.addEventListener("click", function (event) {
       event.preventDefault();
       fillDemo();
     });
   }
-  var savedNode = document.getElementById("saved-run");
+  let savedNode = document.getElementById("saved-run");
   if (savedNode) {
     try {
       loadSaved(JSON.parse(savedNode.textContent));
@@ -746,7 +743,7 @@
     }
   } else if (new URLSearchParams(window.location.search).get("demo") === "1") {
     fillDemo();
-    var cleaned = new URL(window.location.href);
+    let cleaned = new URL(window.location.href);
     cleaned.searchParams.delete("demo");
     window.history.replaceState(null, "", cleaned.pathname + cleaned.search + cleaned.hash);
   }

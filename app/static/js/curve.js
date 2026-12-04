@@ -22,32 +22,32 @@
     },
 
     fitLine: function (points) {
-      var n = points.length;
+      let n = points.length;
       if (n < 2) {
         return null;
       }
-      var sumX = 0;
-      var sumY = 0;
-      var sumXY = 0;
-      var sumXX = 0;
-      var i;
+      let sumX = 0;
+      let sumY = 0;
+      let sumXY = 0;
+      let sumXX = 0;
+      let i;
       for (i = 0; i < n; i += 1) {
         sumX += points[i].x;
         sumY += points[i].y;
         sumXY += points[i].x * points[i].y;
         sumXX += points[i].x * points[i].x;
       }
-      var denominator = n * sumXX - sumX * sumX;
+      let denominator = n * sumXX - sumX * sumX;
       if (denominator === 0) {
         return null;
       }
-      var slope = (n * sumXY - sumX * sumY) / denominator;
-      var intercept = (sumY - slope * sumX) / n;
-      var meanY = sumY / n;
-      var ssResidual = 0;
-      var ssTotal = 0;
+      let slope = (n * sumXY - sumX * sumY) / denominator;
+      let intercept = (sumY - slope * sumX) / n;
+      let meanY = sumY / n;
+      let ssResidual = 0;
+      let ssTotal = 0;
       for (i = 0; i < n; i += 1) {
-        var predicted = slope * points[i].x + intercept;
+        let predicted = slope * points[i].x + intercept;
         ssResidual += (points[i].y - predicted) * (points[i].y - predicted);
         ssTotal += (points[i].y - meanY) * (points[i].y - meanY);
       }

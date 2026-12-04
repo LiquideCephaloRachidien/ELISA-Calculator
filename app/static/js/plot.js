@@ -12,15 +12,15 @@
 
   //read a color from the page stylesheet and give it to canvas
   function cssNumber(name, fallback) {
-    var value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    let value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
     return value || fallback;
   }
 
   function niceStep(span) {
-    var rough = span / 4;
-    var power = Math.pow(10, Math.floor(Math.log10(rough)));
-    var error = rough / power;
-    var factor = 1;
+    let rough = span / 4;
+    let power = Math.pow(10, Math.floor(Math.log10(rough)));
+    let error = rough / power;
+    let factor = 1;
     if (error >= 7.5) {
       factor = 10;
     } else if (error >= 3.5) {
@@ -33,16 +33,16 @@
 
   //builds the list of numbers written along one axis
   function ticks(min, max) {
-    var span = max - min;
+    let span = max - min;
     if (!(span > 0)) {
       return [min];
     }
-    var step = niceStep(span); //chooses the gap between the numbers
-    var start = Math.ceil((min - step * 1e-9) / step) * step;
-    var values = [];
-    var index;
+    let step = niceStep(span); //chooses the gap between the numbers
+    let start = Math.ceil((min - step * 1e-9) / step) * step;
+    let values = [];
+    let index;
     for (index = 0; index < 8; index += 1) {
-      var value = start + index * step;
+      let value = start + index * step;
       if (value > max + step * 1e-6) {
         break;
       }
@@ -54,7 +54,7 @@
   }
 
   function tickLabel(value) {
-    var absolute = Math.abs(value);
+    let absolute = Math.abs(value);
     if (absolute !== 0 && (absolute < 0.001 || absolute >= 10000)) {
       return value.toExponential(1);
     }
@@ -70,17 +70,17 @@
 
   //pads the range of values with a small amount to make the graph look better
   function paddedRange(values, includeZero) {
-    var min = Math.min.apply(null, values);
-    var max = Math.max.apply(null, values);
+    let min = Math.min.apply(null, values);
+    let max = Math.max.apply(null, values);
     if (includeZero) {
       min = Math.min(min, 0);
       max = Math.max(max, 0);
     }
     if (min === max) {
-      var pad = Math.abs(min) * 0.1 || 1;
+      let pad = Math.abs(min) * 0.1 || 1;
       return { min: min - pad, max: max + pad };
     }
-    var span = max - min;
+    let span = max - min;
     return { min: min - span * 0.08, max: max + span * 0.08 };
   }
 
@@ -88,32 +88,32 @@
   window.ElisaPlot = {
     drawCurve: function (canvas, points, line) {
       //define sizes and ratios
-      var cssWidth = canvas.clientWidth || canvas.width;
-      var cssHeight = Math.max(220, Math.round(cssWidth * 360 / 640));
-      var ratio = window.devicePixelRatio || 1;
+      let cssWidth = canvas.clientWidth || canvas.width;
+      let cssHeight = Math.max(220, Math.round(cssWidth * 360 / 640));
+      let ratio = window.devicePixelRatio || 1;
       canvas.style.height = cssHeight + "px";
       canvas.width = Math.round(cssWidth * ratio);
       canvas.height = Math.round(cssHeight * ratio);
 
 
-      var context = canvas.getContext("2d");
+      let context = canvas.getContext("2d");
       context.setTransform(ratio, 0, 0, ratio, 0, 0);
-      var ink = cssNumber("--ink", "#1c1b19");
-      var muted = cssNumber("--muted", "#5c5852");
-      var grid = cssNumber("--line", "#d9d4cc");
-      var accent = cssNumber("--accent", "#1f6b4a");
-      var panel = cssNumber("--panel", "#ffffff");
+      let ink = cssNumber("--ink", "#1c1b19");
+      let muted = cssNumber("--muted", "#5c5852");
+      let grid = cssNumber("--line", "#d9d4cc");
+      let accent = cssNumber("--accent", "#1f6b4a");
+      let panel = cssNumber("--panel", "#ffffff");
 
       context.clearRect(0, 0, cssWidth, cssHeight);
       context.fillStyle = panel;
       context.fillRect(0, 0, cssWidth, cssHeight);
 
       //translate data values into screen pixels
-      var plot = { left: 64, right: cssWidth - 20, top: 16, bottom: cssHeight - 48 };
-      var xValues = points.length ? points.map(function (point) { return point.x; }) : [0, 1];
-      var yValues = points.length ? points.map(function (point) { return point.y; }) : [0, 1];
-      var xRange = paddedRange(xValues, true);
-      var yRange = paddedRange(yValues, true);
+      let plot = { left: 64, right: cssWidth - 20, top: 16, bottom: cssHeight - 48 };
+      let xValues = points.length ? points.map(function (point) { return point.x; }) : [0, 1];
+      let yValues = points.length ? points.map(function (point) { return point.y; }) : [0, 1];
+      let xRange = paddedRange(xValues, true);
+      let yRange = paddedRange(yValues, true);
 
       //converts concentration value into horizontal pixel coordinate
       function xPixel(value) {
@@ -132,7 +132,7 @@
       context.textAlign = "right";
       context.textBaseline = "middle";
       ticks(yRange.min, yRange.max).forEach(function (value) {
-        var y = yPixel(value);
+        let y = yPixel(value);
         context.beginPath();
         context.moveTo(plot.left, y);
         context.lineTo(plot.right, y);
@@ -143,7 +143,7 @@
       context.textAlign = "center";
       context.textBaseline = "top";
       ticks(xRange.min, xRange.max).forEach(function (value) {
-        var x = xPixel(value);
+        let x = xPixel(value);
         context.beginPath();
         context.moveTo(x, plot.top);
         context.lineTo(x, plot.bottom);
@@ -191,7 +191,7 @@
       });
 
       if (line) {
-        var r2 = line.r2 === null ? "not defined" : formatStat(line.r2);
+        let r2 = line.r2 === null ? "not defined" : formatStat(line.r2);
         canvas.setAttribute("aria-label", "Standard curve, slope " + formatStat(line.slope) + ", R squared " + r2);
       } else {
         canvas.setAttribute("aria-label", "Standard curve plot");

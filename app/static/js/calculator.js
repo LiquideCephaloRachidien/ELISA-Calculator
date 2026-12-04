@@ -8,9 +8,9 @@
 (function () {
   "use strict"; //turns on strict mode for the function. It throws errors for certain actions, like creating global variables via a typo
 
-  var form = document.getElementById("assay-form");
-  var body = document.getElementById("standards-body");
-  var head = document.getElementById("standards-head");
+  let form = document.getElementById("assay-form");
+  let body = document.getElementById("standards-body");
+  let head = document.getElementById("standards-head");
   if (!form || !body || !head) {
     return; //if the form, the table head, or the table body is missing, do nothing
   }
@@ -23,11 +23,11 @@
   //converts a string to a number, trims spaces and treats comma as decimal points (ex. 0,30 becomes 0.3)
   //also checks if the box is empty or not a number, and returns null if so
   function parseDecimal(text) {
-    var trimmed = String(text).trim().replace(",", ".");
+    let trimmed = String(text).trim().replace(",", ".");
     if (trimmed === "") { //if the box is empty, return null
       return null;
     }
-    var value = Number(trimmed);
+    let value = Number(trimmed);
     if (!isFinite(value)) { //if value is not a number, return null
       return null;
     }
@@ -51,10 +51,10 @@
 
   //one numeric concentration for a marked standard, or null when the replicates disagree or are blank
   function singleConcentration(text) {
-    var values = [];
-    var seen = {};
+    let values = [];
+    let seen = {};
     String(text).split(", ").forEach(function (part) {
-      var value = parseDecimal(part);
+      let value = parseDecimal(part);
       if (value === null || seen[value]) {
         return;
       }
@@ -70,20 +70,20 @@
   //the plate keeps the entered readings. When the box is checked, calculations
   //use each reading minus the mean of the wells marked blank.
   function subtractBlanks() {
-    var box = document.getElementById("subtract-blanks");
+    let box = document.getElementById("subtract-blanks");
     return !!(box && box.checked);
   }
 
   function blankMean() {
-    var wells = window.ElisaPlate && window.ElisaPlate.wells;
-    var sum = 0;
-    var count = 0;
+    let wells = window.ElisaPlate && window.ElisaPlate.wells;
+    let sum = 0;
+    let count = 0;
     if (!subtractBlanks() || !wells) {
       return 0;
     }
     Object.keys(wells).forEach(function (id) {
-      var well = wells[id];
-      var od;
+      let well = wells[id];
+      let od;
       if (well.role !== "blank") {
         return;
       }
@@ -101,7 +101,7 @@
   }
 
   function corrected(text) {
-    var value = parseDecimal(text);
+    let value = parseDecimal(text);
     if (value === null) {
       return null;
     }
@@ -111,19 +111,19 @@
   //reads the standards marked on the plate. Each group is one point:
   //its concentration on x, and the average of its optical densities on y.
   function standardPoints() {
-    var groups = window.ElisaPlate && window.ElisaPlate.standardGroups
+    let groups = window.ElisaPlate && window.ElisaPlate.standardGroups
       ? window.ElisaPlate.standardGroups()
       : [];
-    var points = [];
+    let points = [];
     groups.forEach(function (group) {
-      var concentration = singleConcentration(group.concentration);
+      let concentration = singleConcentration(group.concentration);
       if (concentration === null) {
         return;
       }
-      var sum = 0;
-      var count = 0;
+      let sum = 0;
+      let count = 0;
       group.ods.forEach(function (text) {
-        var od = corrected(text);
+        let od = corrected(text);
         if (od === null) {
           return;
         }
@@ -144,14 +144,14 @@
 
   
   function plotCurve() {
-    var canvas = document.getElementById("curve-canvas");
-    var status = document.getElementById("fit-status");
-    var summary = document.getElementById("fit-summary");
+    let canvas = document.getElementById("curve-canvas");
+    let status = document.getElementById("fit-status");
+    let summary = document.getElementById("fit-summary");
     if (!canvas || !status || !summary || !window.ElisaCurve || !window.ElisaPlot) {
       return;
     }
-    var data = standardPoints();
-    var line = window.ElisaCurve.fitLine(data);
+    let data = standardPoints();
+    let line = window.ElisaCurve.fitLine(data);
     window.ElisaPlot.drawCurve(canvas, data, line);
     if (!line) {
       summary.hidden = true;
@@ -170,7 +170,7 @@
   }
 
   function textCell(tag, text) {
-    var cell = document.createElement(tag);
+    let cell = document.createElement(tag);
     cell.textContent = text;
     return cell;
   }
@@ -182,16 +182,16 @@
   }
 
   function replicateCount() {
-    var plateApi = window.ElisaPlate;
-    var size = plateApi && plateApi.standardReplicateSize && plateApi.standardReplicateSize();
+    let plateApi = window.ElisaPlate;
+    let size = plateApi && plateApi.standardReplicateSize && plateApi.standardReplicateSize();
     return size || 2;
   }
 
   function concentrationText(group) {
-    var raw = [];
-    var seen = {};
+    let raw = [];
+    let seen = {};
     String(group.concentration).split(", ").forEach(function (part) {
-      var value = parseDecimal(part);
+      let value = parseDecimal(part);
       if (value === null || seen[value]) {
         return;
       }
@@ -208,10 +208,10 @@
   }
 
   function averageText(ods) {
-    var sum = 0;
-    var count = 0;
+    let sum = 0;
+    let count = 0;
     ods.forEach(function (text) {
-      var value = corrected(text);
+      let value = corrected(text);
       if (value === null) {
         return;
       }
@@ -226,22 +226,22 @@
 
   //one row per sample name. A blank name stays attached to its own well.
   function sampleGroups() {
-    var wells = window.ElisaPlate && window.ElisaPlate.wells;
-    var groups = {};
-    var order = [];
+    let wells = window.ElisaPlate && window.ElisaPlate.wells;
+    let groups = {};
+    let order = [];
     if (!wells) {
       return [];
     }
     Object.keys(wells).forEach(function (id) {
-      var well = wells[id];
-      var name;
-      var od;
+      let well = wells[id];
+      let name;
+      let od;
       if (well.role !== "sample") {
         return;
       }
       name = String(well.name || "").trim() || id;
-      var row = id.charAt(0);
-      var col = Number(id.slice(1));
+      let row = id.charAt(0);
+      let col = Number(id.slice(1));
       if (!groups[name]) {
         groups[name] = { name: name, sum: 0, count: 0, row: row, col: col };
         order.push(name);
@@ -257,15 +257,15 @@
       groups[name].count += 1;
     });
     order.sort(function (a, b) {
-      var left = groups[a];
-      var right = groups[b];
+      let left = groups[a];
+      let right = groups[b];
       if (left.row !== right.row) {
         return left.row < right.row ? -1 : 1;
       }
       return left.col - right.col;
     });
     return order.map(function (name) {
-      var group = groups[name];
+      let group = groups[name];
       return {
         name: group.name,
         count: group.count,
@@ -275,25 +275,25 @@
   }
 
   function renderResults(line) {
-    var resultsBody = document.getElementById("sample-results-body");
-    var samples;
+    let resultsBody = document.getElementById("sample-results-body");
+    let samples;
     if (!resultsBody) {
       return;
     }
     clearChildren(resultsBody);
     samples = sampleGroups();
     if (!samples.length) {
-      var empty = document.createElement("tr");
-      var message = textCell("td", "No samples on the plate.");
+      let empty = document.createElement("tr");
+      let message = textCell("td", "No samples on the plate.");
       message.colSpan = 3;
       empty.appendChild(message);
       resultsBody.appendChild(empty);
       return;
     }
     samples.forEach(function (sample) {
-      var row = document.createElement("tr");
-      var name = textCell("th", sample.name);
-      var concentration = null;
+      let row = document.createElement("tr");
+      let name = textCell("th", sample.name);
+      let concentration = null;
       name.scope = "row";
       row.appendChild(name);
       row.appendChild(textCell("td", sample.count ? formatAverage(sample.mean) : "—"));
@@ -306,12 +306,12 @@
   }
 
   function renderStandards() {
-    var size = replicateCount();
-    var groups = window.ElisaPlate && window.ElisaPlate.standardGroups
+    let size = replicateCount();
+    let groups = window.ElisaPlate && window.ElisaPlate.standardGroups
       ? window.ElisaPlate.standardGroups()
       : [];
-    var header = document.createElement("tr");
-    var index;
+    let header = document.createElement("tr");
+    let index;
     clearChildren(head);
     clearChildren(body);
     header.appendChild(textCell("th", "Standard"));
@@ -325,22 +325,22 @@
     });
     head.appendChild(header);
     if (!groups.length) {
-      var empty = document.createElement("tr");
-      var message = textCell("td", "No standards marked on the plate.");
+      let empty = document.createElement("tr");
+      let message = textCell("td", "No standards marked on the plate.");
       message.colSpan = size + 3;
       empty.appendChild(message);
       body.appendChild(empty);
       return;
     }
     groups.forEach(function (group) {
-      var row = document.createElement("tr");
-      var number = textCell("th", String(group.number));
+      let row = document.createElement("tr");
+      let number = textCell("th", String(group.number));
       number.scope = "row";
       row.appendChild(number);
       row.appendChild(textCell("td", concentrationText(group)));
       group.ods.forEach(function (od) {
-        var shown = subtractBlanks() ? corrected(od) : null;
-        var text = subtractBlanks()
+        let shown = subtractBlanks() ? corrected(od) : null;
+        let text = subtractBlanks()
           ? (shown === null ? "—" : formatAverage(shown))
           : (String(od).trim() || "—");
         row.appendChild(textCell("td", text));
@@ -351,14 +351,14 @@
   }
 
 
-  var subtract = document.getElementById("subtract-blanks");
+  let subtract = document.getElementById("subtract-blanks");
   if (subtract) {
     subtract.addEventListener("change", function () {
       renderStandards();
       plotCurve();
     });
   }
-  var plate = document.getElementById("plate");
+  let plate = document.getElementById("plate");
   if (plate) {
     plate.addEventListener("elisa-plate-change", function () {
       renderStandards();
@@ -369,16 +369,16 @@
   renderStandards();
   plotCurve();
 
-  var saveButton = document.getElementById("save-assay");
-  var saveStatus = document.getElementById("save-status");
-  var titleInput = document.getElementById("assay-title");
-  var unitInput = document.getElementById("assay-unit");
-  var notesInput = document.getElementById("notes");
+  let saveButton = document.getElementById("save-assay");
+  let saveStatus = document.getElementById("save-status");
+  let titleInput = document.getElementById("assay-title");
+  let unitInput = document.getElementById("assay-unit");
+  let notesInput = document.getElementById("notes");
   if (saveButton && saveStatus && titleInput && unitInput && notesInput) {
     saveButton.addEventListener("click", function () {
-      var tokenNode = document.querySelector('meta[name="csrf-token"]');
-      var token = tokenNode ? tokenNode.getAttribute("content") : "";
-      var plateState = window.ElisaPlate && window.ElisaPlate.snapshot && window.ElisaPlate.snapshot();
+      let tokenNode = document.querySelector('meta[name="csrf-token"]');
+      let token = tokenNode ? tokenNode.getAttribute("content") : "";
+      let plateState = window.ElisaPlate && window.ElisaPlate.snapshot && window.ElisaPlate.snapshot();
       saveStatus.classList.remove("is-error");
       if (!titleInput.value.trim()) {
         saveStatus.textContent = "Enter a title.";
